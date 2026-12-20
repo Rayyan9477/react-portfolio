@@ -69,7 +69,8 @@ export default function AutoApplyEvidence() {
             key={step.heading}
           >
             <div className="run-sheet-step-head">
-              <span className="run-sheet-step-index">{step.heading}</span>
+              <span className="run-sheet-step-index">{step.heading}</span>{" "}
+              <span className="sr-only">—</span>{" "}
               <span className="run-sheet-state" data-state={step.state}>
                 {step.badge}
               </span>

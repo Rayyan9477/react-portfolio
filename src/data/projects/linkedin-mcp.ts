@@ -21,7 +21,7 @@ export const linkedinMcp: WorkProject = {
   decision:
     "Expose named tools with explicit inputs and structured results. This case focuses on the discovery side of the MCP server. Auto Apply AI adds a separate browser workflow that prepares and tracks application runs.",
   implementation:
-    "I built a Python MCP server that exposes structured LinkedIn job discovery through explicit tool schemas, including the search_jobs tool with explicit input parameters and predictable listing outputs.",
+    "I built a Python MCP server that exposes structured LinkedIn job discovery through explicit tool schemas, including the search_jobs tool with documented input parameters and predictable listing outputs.",
   result:
     "The open-source repository documents the implemented tool interfaces so clients can consume job discovery results cleanly without parsing browser pages or coupling search to application automation.",
   boundary:

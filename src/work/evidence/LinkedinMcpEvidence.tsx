@@ -37,10 +37,11 @@ export default function LinkedinMcpEvidence() {
             <span>
               <strong>Discovery tool:</strong> LinkedIn MCP (read-only
               structured search)
-            </span>
+            </span>{" "}
             <span className="contract-boundary-arrow" aria-hidden="true">
               →
-            </span>
+            </span>{" "}
+            <span className="sr-only">separate from</span>{" "}
             <span>
               <strong>Application workflow:</strong> Auto Apply AI
             </span>

@@ -17,7 +17,7 @@ export const autoApplyAi: WorkProject = {
   proofLabel: "Illustrative run · fictional listing",
   evidence: { kind: "run-sheet" },
   context:
-    "Finding a relevant role, matching it to an existing résumé, and preparing an application involve different kinds of work. A useful system needs to preserve the distinction between a match, a draft, and a verified submission.",
+    "Finding a relevant role, matching it to an existing resume, and preparing an application involve different kinds of work. A useful system needs to preserve the distinction between a match, a draft, and a verified submission.",
   decision:
     "Represent run mode and application status separately. A simulated run stays simulated even if it completes every step in the preview. Human-intervention states can be surfaced when the browser workflow needs a person.",
   implementation:

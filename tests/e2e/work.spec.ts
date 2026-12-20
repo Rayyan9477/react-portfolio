@@ -1072,6 +1072,23 @@ test("auto apply renders zero-JS structured run sheet with explicit safety bar, 
     await expect(steps.nth(3)).toContainText("Status: simulated");
     await expect(steps.nth(3)).toContainText("No application was submitted");
 
+    const expectedHeads = [
+      "01 · Discover — Fictional listing",
+      "02 · Tailor — Preview only",
+      "03 · Review checkpoint — Paused gate",
+      "04 · Simulated result — Status: simulated",
+    ];
+    for (let i = 0; i < expectedHeads.length; i++) {
+      await expect(steps.nth(i).locator(".run-sheet-step-head")).toHaveText(
+        expectedHeads[i],
+      );
+    }
+
+    await expect(page.locator(".case-problem")).toContainText(
+      "existing resume",
+    );
+    await expect(page.locator(".case-problem")).not.toContainText("résumé");
+
     await expect(page.locator("body")).not.toContainText(
       "Draft ready for inspection",
     );
@@ -1169,14 +1186,29 @@ test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI
       "Discovery tool: LinkedIn MCP (read-only structured search)",
     );
     await expect(boundary).toContainText("Application workflow: Auto Apply AI");
+    await expect(boundary.locator(".contract-boundary-flow p")).toHaveText(
+      "Discovery tool: LinkedIn MCP (read-only structured search) → separate from Application workflow: Auto Apply AI",
+    );
+    await expect(
+      boundary.locator(".contract-boundary-flow p"),
+    ).not.toContainText("search)Application");
 
     const link = boundary.getByRole("link", { name: "See Auto Apply AI" });
     await expect(link).toHaveAttribute("href", "/work/auto-apply-ai/");
     await expect(link).toHaveClass(/text-link/);
     await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+    const desktopLinkBox = await link.boundingBox();
+    expect(desktopLinkBox).not.toBeNull();
+    expect(desktopLinkBox!.height).toBeGreaterThanOrEqual(44);
 
     const engineering = page.locator("#engineering");
     await expect(engineering).toContainText("I built a Python MCP server");
+    const whatIBuiltText = await engineering
+      .locator(".case-notes > div")
+      .nth(1)
+      .locator("p")
+      .innerText();
+    expect(whatIBuiltText.match(/\bexplicit\b/gi) ?? []).toHaveLength(1);
     await expect(engineering).not.toContainText(/portfolio example/i);
     await expect(engineering).not.toContainText(/displayed fixture/i);
     await expect(engineering).not.toContainText(/The request uses/i);
@@ -1188,6 +1220,9 @@ test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI
     ).toBe(true);
 
     await page.setViewportSize({ width: 390, height: 844 });
+    const mobileLinkBox = await link.boundingBox();
+    expect(mobileLinkBox).not.toBeNull();
+    expect(mobileLinkBox!.height).toBeGreaterThanOrEqual(44);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
