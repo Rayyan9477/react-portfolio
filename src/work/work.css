@@ -923,6 +923,11 @@
   color: #fef08a;
 }
 
+.model-card {
+  display: grid;
+  gap: 12px;
+}
+
 .model-inventory,
 .contract {
   display: grid;
@@ -952,6 +957,143 @@
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.model-outputs {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid #405265;
+  border-left: 3px solid var(--proof-wash);
+  border-radius: 6px;
+  background: var(--surface-inset);
+}
+
+.model-outputs-label {
+  font: 500 0.7rem/1.35 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--proof-wash);
+}
+
+.model-outputs-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 24px;
+}
+
+.model-outputs-link {
+  line-height: 1.35;
+}
+
+.arch-map {
+  display: grid;
+  gap: 10px;
+}
+
+.arch-layer {
+  display: grid;
+  gap: 10px;
+  padding: clamp(12px, 2.5vw, 18px);
+  background: var(--surface-inset);
+  border: 1px solid #405265;
+  border-left: 3px solid var(--proof-wash);
+  border-radius: 6px;
+}
+
+.arch-layer[data-layer="platform"] {
+  border-left-color: #6da392;
+}
+
+.arch-layer-kicker {
+  font: 500 0.7rem/1.35 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--proof-wash);
+}
+
+.arch-layer-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--sans, "Instrument Sans", system-ui, sans-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: #f1f5f9;
+}
+
+.arch-layer-stack {
+  font: 500 0.75rem/1.35 var(--mono);
+  color: var(--muted);
+}
+
+.arch-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arch-entry {
+  padding: 6px 10px;
+  border: 1px solid #4b7369;
+  border-radius: 5px;
+  background: #132421;
+  color: #e2f2ec;
+  font: 500 0.78rem/1.3 var(--mono);
+}
+
+.arch-flow-arrow {
+  color: var(--proof-wash);
+  font-family: var(--mono);
+}
+
+.arch-surfaces,
+.arch-boundaries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arch-surfaces li,
+.arch-boundaries li {
+  padding: 6px 10px;
+  border: 1px solid #354558;
+  border-radius: 5px;
+  background: var(--surface);
+  color: #e9edf3;
+  font: 500 0.78rem/1.3 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.arch-surfaces li[data-surface="chat"] {
+  border-color: #6da392;
+  background: #142622;
+  color: #d6ece4;
+}
+
+.arch-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.48;
+  max-width: 72ch;
+}
+
+.arch-connector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 0 4px;
+  color: var(--muted);
+  font: 500 0.72rem/1.35 var(--mono);
 }
 
 .contract h3 {
@@ -1500,7 +1642,64 @@
   }
 
   .model-inventory {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .model-inventory div {
+    padding: 8px 10px;
+  }
+
+  .model-inventory dt {
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .model-inventory dd {
+    margin-top: 2px;
+    font-size: clamp(0.84rem, 3.8vw, 0.96rem);
+    line-height: 1.22;
+  }
+
+  .model-outputs {
+    padding: 10px 12px;
+  }
+
+  .model-outputs-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .model-outputs-link {
+    font-size: 0.81rem;
+  }
+
+  .arch-layer {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .arch-flow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .arch-flow-arrow {
+    display: none;
+  }
+
+  .arch-entry,
+  .arch-surfaces li,
+  .arch-boundaries li {
+    font-size: 0.74rem;
+    padding: 5px 8px;
+  }
+
+  .arch-note {
+    font-size: 0.81rem;
+    line-height: 1.44;
   }
 
   .run-sheet-step {

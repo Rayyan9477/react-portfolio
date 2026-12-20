@@ -2,6 +2,10 @@ import type { WorkProject } from "./types.ts";
 
 const git = "https://github.com/Rayyan9477";
 
+export const qwenShowcaseUrl =
+  "https://huggingface.co/RayyanAhmed9477/qwen-image-2512-lora-advertisement#showcase-gallery";
+export const qwenLeaderboardUrl = `${git}/Rayyan9477/blob/main/assets/achievements/qwen-image-third-prize-leaderboard.png`;
+
 export const qwenImageLora: WorkProject = {
   slug: "qwen-image-lora",
   name: "Qwen-Image LoRA",
@@ -31,24 +35,18 @@ export const qwenImageLora: WorkProject = {
   decision:
     "Train composition at 512 px, then move to 768 px for detail. Caching text encodings let me unload the encoder during training and reserve GPU memory for the model and adapter.",
   implementation:
-    "The published dataset covers 40 categories of advertising and product photography. The model card records roughly 63 hours at 512 px and 17 hours at 768 px. It also documents a deployment lesson from this run: quantized inference garbled output from the trained DoRA adapter, so the published examples use full bf16 precision.",
+    "I curated a 40-category advertising and product photography dataset and trained a DoRA (Weight-Decomposed Low-Rank Adaptation, a LoRA variant) adapter on Qwen-Image-2512 for roughly 63 hours at 512 px and 17 hours at 768 px on a single RTX 3090. Quantized inference garbled outputs from the trained DoRA weights, so the published showcase comparisons run in full bf16 precision.",
   result:
     "The project earned third prize in the Qwen-Image LoRA Training Competition. The archived leaderboard screenshot shows the placement.",
   boundary:
     "The numbers describe the training run. The linked model card provides actual output comparisons so readers can judge the examples directly.",
   stack: ["Qwen-Image-2512", "LoRA", "Hugging Face", "Diffusion"],
   sources: [
-    [
-      "Model card and output comparisons",
-      "https://huggingface.co/RayyanAhmed9477/qwen-image-2512-lora-advertisement#showcase-gallery",
-    ],
+    ["Model card and output comparisons", qwenShowcaseUrl],
     [
       "Dataset card",
       "https://huggingface.co/datasets/RayyanAhmed9477/pexels-advertisement-photography",
     ],
-    [
-      "Archived leaderboard screenshot",
-      `${git}/Rayyan9477/blob/main/assets/achievements/qwen-image-third-prize-leaderboard.png`,
-    ],
+    ["Archived leaderboard screenshot", qwenLeaderboardUrl],
   ],
 };

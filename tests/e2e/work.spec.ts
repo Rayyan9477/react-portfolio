@@ -1238,3 +1238,215 @@ test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI
     await context.close();
   }
 });
+
+test("qwen-image lora renders 2x3 mobile stat grid without clipping, reconciles LoRA/DoRA, links HF comparisons, and bans placeholder images", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/work/qwen-image-lora/");
+
+    const evidence = page.locator("#evidence");
+    await expect(evidence.locator("img")).toHaveCount(0);
+
+    const modelCard = evidence.locator('[data-evidence-layout="model-card"]');
+    await expect(modelCard).toBeVisible();
+
+    const facts = modelCard.locator(".model-inventory > div");
+    await expect(facts).toHaveCount(6);
+    for (const metric of [
+      "12,917",
+      "40",
+      "512 → 768",
+      "1 × RTX 3090",
+      "1.7 GB",
+      "Qwen-Image-2512",
+    ]) {
+      await expect(modelCard.locator(".model-inventory")).toContainText(metric);
+    }
+
+    const boxes = await facts.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }),
+    );
+    expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(2);
+    expect(boxes[1].x).toBeGreaterThanOrEqual(boxes[0].x + boxes[0].width - 1);
+    expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes[4].y - boxes[5].y)).toBeLessThanOrEqual(2);
+
+    const ddStyles = await modelCard
+      .locator(".model-inventory dd")
+      .last()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          fontFamily: style.fontFamily,
+          fontVariantNumeric: style.fontVariantNumeric,
+        };
+      });
+    expect(ddStyles.fontFamily).toMatch(/Instrument Sans/i);
+    expect(ddStyles.fontVariantNumeric).toBe("tabular-nums");
+
+    const hfLink = evidence.getByRole("link", {
+      name: "View Base vs. Fine-Tune comparisons on Hugging Face",
+    });
+    await expect(hfLink).toHaveAttribute(
+      "href",
+      "https://huggingface.co/RayyanAhmed9477/qwen-image-2512-lora-advertisement#showcase-gallery",
+    );
+    await expect(hfLink).toHaveAttribute("target", "_blank");
+    await expect(hfLink).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(hfLink.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+    const hfBox = await hfLink.boundingBox();
+    expect(hfBox).not.toBeNull();
+    expect(hfBox!.height).toBeGreaterThanOrEqual(44);
+
+    const leaderboardLink = evidence.getByRole("link", {
+      name: "View archived 3rd-prize leaderboard",
+    });
+    await expect(leaderboardLink).toHaveAttribute(
+      "href",
+      "https://github.com/Rayyan9477/Rayyan9477/blob/main/assets/achievements/qwen-image-third-prize-leaderboard.png",
+    );
+    await expect(leaderboardLink).toHaveAttribute("target", "_blank");
+    await expect(leaderboardLink).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(
+      leaderboardLink.locator('svg[aria-hidden="true"]'),
+    ).toHaveCount(1);
+    const lbBox = await leaderboardLink.boundingBox();
+    expect(lbBox).not.toBeNull();
+    expect(lbBox!.height).toBeGreaterThanOrEqual(44);
+
+    const boundary = evidence.locator(".evidence-boundary");
+    await expect(boundary).toContainText("directly.");
+    const bounds = await page.evaluate(() => {
+      const ev = document.querySelector("#evidence")!.getBoundingClientRect();
+      const bnd = document
+        .querySelector("#evidence .evidence-boundary")!
+        .getBoundingClientRect();
+      return {
+        evidenceBottom: ev.bottom,
+        evidenceHeight: ev.height,
+        boundaryBottom: bnd.bottom,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    expect(bounds.boundaryBottom).toBeLessThanOrEqual(
+      bounds.evidenceBottom + 0.5,
+    );
+    expect(bounds.evidenceHeight).toBeLessThanOrEqual(844);
+    expect(bounds.overflowX).toBe(false);
+
+    const engineering = page.locator("#engineering");
+    await expect(engineering).toContainText("I curated a 40-category");
+    await expect(engineering).toContainText(
+      "DoRA (Weight-Decomposed Low-Rank Adaptation, a LoRA variant)",
+    );
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("solace ai renders two-repository architecture map with honest AI/Chat scope, zero fake phone images, and no copy drift", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/work/solace-ai/");
+
+    const evidence = page.locator("#evidence");
+    await expect(evidence.locator("img")).toHaveCount(0);
+    await expect(evidence.locator("details")).toHaveCount(0);
+    await expect(page.locator("#evidence-heading")).toHaveText(
+      "Two-repository wellbeing architecture",
+    );
+
+    const archMap = evidence.locator(
+      '[data-evidence-layout="architecture-map"]',
+    );
+    await expect(archMap).toBeVisible();
+
+    const mobileLayer = archMap.locator('[data-layer="mobile"]');
+    await expect(mobileLayer).toBeVisible();
+    await expect(mobileLayer).toContainText("Solace-AI-Mobile");
+    await expect(mobileLayer).toContainText("React Native / TypeScript");
+    for (const surface of [
+      "Sign-in & onboarding",
+      "Dashboard",
+      "Mood",
+      "Chat",
+      "Journal",
+      "Profile",
+    ]) {
+      await expect(mobileLayer).toContainText(surface);
+    }
+    await expect(mobileLayer).toContainText(
+      "High-fidelity navigation and screens; several screens use sample data or varying integration levels as documented in the mobile repository.",
+    );
+
+    const platformLayer = archMap.locator('[data-layer="platform"]');
+    await expect(platformLayer).toBeVisible();
+    await expect(platformLayer).toContainText("Solace-AI");
+    for (const item of [
+      "Service boundaries",
+      "Storage & privacy considerations",
+      "Testing",
+    ]) {
+      await expect(platformLayer).toContainText(item);
+    }
+    await expect(platformLayer).toContainText(
+      "Chat is separated as its own surface alongside Mood and Journal; this portfolio preview has no live backend or model transcript and makes no claim of clinical efficacy.",
+    );
+
+    await expect(evidence.locator(".evidence-boundary")).toContainText(
+      "makes no claim about clinical efficacy.",
+    );
+    await expect(page.locator("#engineering")).toContainText(
+      "I separated the React Native client (sign-in, onboarding, Dashboard, Mood, Chat, Journal, Profile) from the platform repository documenting service boundaries, storage, privacy considerations, and testing.",
+    );
+    await expect(page.locator("body")).not.toContainText(/mobile project/i);
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    for (const width of [390, 320]) {
+      await page.setViewportSize({
+        width,
+        height: width === 390 ? 844 : 800,
+      });
+      await expect(mobileLayer).toBeVisible();
+      await expect(platformLayer).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+  } finally {
+    await context.close();
+  }
+});

@@ -2,6 +2,8 @@ import { type WorkProject } from "../data/work.ts";
 import ProvenanceBadge from "./ProvenanceBadge.tsx";
 import AutoApplyEvidence from "./evidence/AutoApplyEvidence.tsx";
 import LinkedinMcpEvidence from "./evidence/LinkedinMcpEvidence.tsx";
+import QwenEvidence from "./evidence/QwenEvidence.tsx";
+import SolaceEvidence from "./evidence/SolaceEvidence.tsx";
 import UsdVolatilityEvidence from "./evidence/UsdVolatilityEvidence.tsx";
 import VeridocEvidence from "./evidence/VeridocEvidence.tsx";
 
@@ -50,15 +52,10 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
         {evidence.kind === "forecast" && <UsdVolatilityEvidence />}
 
         {evidence.kind === "inventory" && (
-          <dl className="model-inventory">
-            {evidence.facts.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <QwenEvidence facts={evidence.facts} />
         )}
+
+        {evidence.kind === "architecture-map" && <SolaceEvidence />}
 
         {evidence.kind === "contract" && <LinkedinMcpEvidence />}
       </div>

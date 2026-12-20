@@ -23,7 +23,8 @@ export type Evidence =
     }
   | { kind: "inventory"; facts: [string, string][] }
   | { kind: "forecast" }
-  | { kind: "contract" };
+  | { kind: "contract" }
+  | { kind: "architecture-map" };
 
 export type WorkProject = {
   slug: string;
