@@ -11,9 +11,9 @@ export const linkedinMcp: WorkProject = {
   provenanceType: "illustrative",
   contextLabel: "Open source",
   description:
-    "An MCP integration that exposes job discovery and related LinkedIn data through structured tools.",
+    "An MCP server exposing structured LinkedIn job discovery through explicit tool schemas.",
   motif: "contract",
-  proof: "A job-search tool call at a glance",
+  proof: "Job-search MCP tool call",
   proofLabel: "Illustrative request and response",
   evidence: { kind: "contract" },
   context:
@@ -21,9 +21,9 @@ export const linkedinMcp: WorkProject = {
   decision:
     "Expose named tools with explicit inputs and structured results. This case focuses on the discovery side of the MCP server. Auto Apply AI adds a separate browser workflow that prepares and tracks application runs.",
   implementation:
-    "The public project documents the search_jobs tool and its parameters. The request uses the documented tool and input names. The response is simplified and uses a fictional listing.",
+    "I built a Python MCP server that exposes structured LinkedIn job discovery through explicit tool schemas, including the search_jobs tool with explicit input parameters and predictable listing outputs.",
   result:
-    "The repository gives readers the implemented tool interfaces. The portfolio example makes the request/response boundary readable without connecting a client.",
+    "The open-source repository documents the implemented tool interfaces so clients can consume job discovery results cleanly without parsing browser pages or coupling search to application automation.",
   boundary:
     "The displayed call and result are fictional. They contain no authentic account data, request no credentials, and make no network calls.",
   stack: ["Model Context Protocol", "Python", "Structured tools"],

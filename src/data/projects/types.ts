@@ -16,6 +16,7 @@ export type Step = { label: string; value: string; detail: string };
 
 export type Evidence =
   | { kind: "sequence"; steps: Step[] }
+  | { kind: "run-sheet" }
   | {
       kind: "document";
       lines: (Step & { region: "header" | "date" | "total" })[];

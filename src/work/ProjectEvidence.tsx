@@ -1,5 +1,7 @@
 import { type WorkProject } from "../data/work.ts";
 import ProvenanceBadge from "./ProvenanceBadge.tsx";
+import AutoApplyEvidence from "./evidence/AutoApplyEvidence.tsx";
+import LinkedinMcpEvidence from "./evidence/LinkedinMcpEvidence.tsx";
 import UsdVolatilityEvidence from "./evidence/UsdVolatilityEvidence.tsx";
 import VeridocEvidence from "./evidence/VeridocEvidence.tsx";
 
@@ -39,6 +41,8 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
           </ol>
         )}
 
+        {evidence.kind === "run-sheet" && <AutoApplyEvidence />}
+
         {evidence.kind === "document" && (
           <VeridocEvidence lines={evidence.lines} />
         )}
@@ -56,41 +60,7 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
           </dl>
         )}
 
-        {evidence.kind === "contract" && (
-          <div className="contract">
-            <section>
-              <h3>Fixture request</h3>
-              <pre>
-                {JSON.stringify(
-                  {
-                    tool: "search_jobs",
-                    arguments: { keywords: "Data Engineer", remote: true },
-                  },
-                  null,
-                  2,
-                )}
-              </pre>
-            </section>
-            <section>
-              <h3>Fixture result</h3>
-              <pre>
-                {JSON.stringify(
-                  {
-                    jobs: [
-                      {
-                        title: "Data Engineer",
-                        employer: "Sample Studio",
-                        remote: true,
-                      },
-                    ],
-                  },
-                  null,
-                  2,
-                )}
-              </pre>
-            </section>
-          </div>
-        )}
+        {evidence.kind === "contract" && <LinkedinMcpEvidence />}
       </div>
 
       <p className="evidence-boundary">{project.boundary}</p>

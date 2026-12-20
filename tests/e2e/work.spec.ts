@@ -124,12 +124,6 @@ test("interactive proof reveals the associated evidence", async ({ page }) => {
   await expect(
     page.getByText("Bottom right · Page 1 · Total block"),
   ).toBeVisible();
-  await page.goto("/work/auto-apply-ai/");
-  await page.getByText("Simulated result", { exact: true }).click();
-  await expect(page.getByText(/No application was submitted/)).toBeVisible();
-  await expect(
-    page.getByText("Data Engineer · Sample Studio", { exact: true }),
-  ).not.toBeVisible();
 });
 
 test("no JavaScript is needed to read a case or its evidence", async ({
@@ -1017,4 +1011,195 @@ test("EUR/USD volatility chart renders drawn 0.25 threshold line, x-axis scale, 
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("auto apply renders zero-JS structured run sheet with explicit safety bar, paused review gate, and no draft over-claim", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/work/auto-apply-ai/");
+
+    await expect(page.locator("#evidence-heading")).toHaveText(
+      "Simulated application run sheet",
+    );
+    const runSheet = page.locator('[data-evidence-layout="run-sheet"]');
+    await expect(runSheet).toBeVisible();
+    await expect(runSheet.locator("details")).toHaveCount(0);
+
+    const statusBar = runSheet.locator(".run-sheet-status");
+    await expect(statusBar).toBeVisible();
+    await expect(statusBar).toContainText(
+      "Run mode: simulated (live mode off)",
+    );
+    await expect(statusBar).toContainText(
+      "Submission status: No application was submitted",
+    );
+
+    const steps = runSheet.locator("ol.run-sheet-steps > li");
+    await expect(steps).toHaveCount(4);
+
+    await expect(steps.nth(0)).toContainText("01 · Discover");
+    await expect(steps.nth(0)).toContainText("Fictional listing");
+    await expect(steps.nth(0)).toContainText("Data Engineer · Sample Studio");
+    await expect(steps.nth(0)).toContainText("no live job board visited");
+
+    await expect(steps.nth(1)).toContainText("02 · Tailor");
+    await expect(steps.nth(1)).toContainText("Preview only");
+    await expect(steps.nth(1)).toContainText(
+      "Draft stage modeled, not generated here",
+    );
+    await expect(steps.nth(1)).toContainText(
+      "static preview generates no documents",
+    );
+
+    const pausedGate = steps.nth(2);
+    await expect(pausedGate).toHaveAttribute("data-step-state", "paused");
+    await expect(pausedGate).toContainText("03 · Review checkpoint");
+    await expect(pausedGate).toContainText("Paused gate");
+    await expect(pausedGate).toContainText("Stopped for human approval");
+    await expect(pausedGate).toContainText("CAPTCHA/2FA handoff");
+    await expect(pausedGate).toHaveCSS("border-left-color", "rgb(234, 179, 8)");
+    await expect(pausedGate).toHaveCSS("background-color", "rgb(43, 34, 18)");
+
+    await expect(steps.nth(3)).toContainText("04 · Simulated result");
+    await expect(steps.nth(3)).toContainText("Status: simulated");
+    await expect(steps.nth(3)).toContainText("No application was submitted");
+
+    await expect(page.locator("body")).not.toContainText(
+      "Draft ready for inspection",
+    );
+
+    const engineering = page.locator("#engineering");
+    await expect(engineering).toContainText(
+      "I built a browser-use agent workflow",
+    );
+    await expect(engineering).toContainText("Bedrock routing");
+    await expect(engineering).toContainText("FAISS retrieval");
+    await expect(engineering).toContainText("WebSocket streaming");
+    await expect(engineering).toContainText("CAPTCHA/2FA handoff");
+    await expect(engineering).toContainText(
+      "Run mode and application status stay separated by default",
+    );
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI, narrows copy, and avoids fixture meta-voice", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/work/linkedin-mcp/");
+
+    await expect(page.locator("#evidence-heading")).toHaveText(
+      "Job-search MCP tool call",
+    );
+    await expect(page.locator("body")).not.toContainText(
+      /related LinkedIn data/i,
+    );
+    await expect(page.locator(".work-deck")).toContainText(
+      "An MCP server exposing structured LinkedIn job discovery through explicit tool schemas.",
+    );
+
+    const contract = page.locator('[data-evidence-layout="mcp-contract"]');
+    await expect(contract).toBeVisible();
+
+    const panels = contract.locator(".contract > section");
+    await expect(panels).toHaveCount(2);
+    await expect(panels.nth(0).locator("h3")).toHaveText(
+      "Fixture request · documented input names",
+    );
+    await expect(panels.nth(0).locator("pre")).toContainText(
+      '"tool": "search_jobs"',
+    );
+    await expect(panels.nth(0).locator("pre")).toContainText(
+      '"keywords": "Data Engineer"',
+    );
+    await expect(panels.nth(0).locator("pre")).toContainText('"remote": true');
+
+    await expect(panels.nth(1).locator("h3")).toHaveText(
+      "Fixture result · simplified fictional listing",
+    );
+    await expect(panels.nth(1).locator("pre")).toContainText(
+      '"title": "Data Engineer"',
+    );
+    await expect(panels.nth(1).locator("pre")).toContainText(
+      '"employer": "Sample Studio"',
+    );
+    await expect(panels.nth(1).locator("pre")).toContainText('"remote": true');
+
+    const reqBox = await panels.nth(0).boundingBox();
+    const resBox = await panels.nth(1).boundingBox();
+    expect(reqBox).not.toBeNull();
+    expect(resBox).not.toBeNull();
+    expect(Math.abs(reqBox!.y - resBox!.y)).toBeLessThanOrEqual(2);
+    expect(resBox!.x).toBeGreaterThanOrEqual(reqBox!.x + reqBox!.width);
+
+    const boundary = contract.locator(".contract-boundary");
+    await expect(boundary).toBeVisible();
+    await expect(boundary).toContainText("Workflow boundary");
+    await expect(boundary).toContainText(
+      "Discovery tool: LinkedIn MCP (read-only structured search)",
+    );
+    await expect(boundary).toContainText("Application workflow: Auto Apply AI");
+
+    const link = boundary.getByRole("link", { name: "See Auto Apply AI" });
+    await expect(link).toHaveAttribute("href", "/work/auto-apply-ai/");
+    await expect(link).toHaveClass(/text-link/);
+    await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+
+    const engineering = page.locator("#engineering");
+    await expect(engineering).toContainText("I built a Python MCP server");
+    await expect(engineering).not.toContainText(/portfolio example/i);
+    await expect(engineering).not.toContainText(/displayed fixture/i);
+    await expect(engineering).not.toContainText(/The request uses/i);
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    await link.click();
+    await expect(page).toHaveURL(/\/work\/auto-apply-ai\/$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Auto Apply AI" }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
