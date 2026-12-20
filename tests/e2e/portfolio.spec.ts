@@ -1028,6 +1028,8 @@ test("homepage selected work matches canonical workGroups, includes all eight pr
   }
 
   await expect(selected.locator(".work-card")).toHaveCount(8);
+  await expect(selected.locator(".work-card h4")).toHaveCount(8);
+  await expect(selected.locator(".work-card h3")).toHaveCount(0);
 
   for (const slug of ["solace-ai", "auto-apply-ai", "prism", "medcodex"]) {
     const card = selected.locator(`.work-card[data-project="${slug}"]`);
@@ -1049,6 +1051,9 @@ test("mobile homepage hero keeps circular portrait unclipped, surfaces proof sta
   await expect(portraitFrame).toHaveCSS("border-radius", "50%");
   const portraitBox = await portraitFrame.boundingBox();
   expect(portraitBox).not.toBeNull();
+  expect(
+    Math.abs(portraitBox!.width - portraitBox!.height),
+  ).toBeLessThanOrEqual(1);
   const portraitCompletelyAboveFold =
     portraitBox!.y + portraitBox!.height <= 844;
   const portraitCompletelyBelowFold = portraitBox!.y >= 844;
@@ -1083,6 +1088,8 @@ test("desktop homepage deduplicates Islamabad, removes status dot, uses semantic
   await expect(page.locator(".location")).toContainText(
     "AI Engineer at Nobility RCM",
   );
+  const homeText = await page.locator("#home").innerText();
+  expect(homeText.match(/Islamabad/g)).toHaveLength(1);
 
   // Semantic icons: anchor-down on Explore my work, internal arrow on Let's talk & Browse all eight projects, download on Download full Resume
   await expect(

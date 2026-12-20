@@ -4,15 +4,10 @@
   max-width: 48ch;
 }
 
-.featured-work,
 .work-index-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.work-index-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .work-home-group + .work-home-group {
@@ -46,7 +41,7 @@
   align-items: center;
 }
 
-.work-home-grid > .work-card:nth-child(3):last-child h3 a {
+.work-home-grid > .work-card:nth-child(3):last-child :is(h3, h4) a {
   justify-content: flex-start;
   gap: 12px;
 }
@@ -84,25 +79,25 @@
   border-color: var(--accent);
 }
 
-.work-card h3 a {
+.work-card :is(h3, h4) a {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
 }
 
-.work-card h3 a::after {
+.work-card :is(h3, h4) a::after {
   position: absolute;
   inset: 0;
   border-radius: 13px;
   content: "";
 }
 
-.work-card h3 a:focus-visible {
+.work-card :is(h3, h4) a:focus-visible {
   outline: none;
 }
 
-.work-card h3 a:focus-visible::after {
+.work-card :is(h3, h4) a:focus-visible::after {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
@@ -111,12 +106,12 @@
   padding: clamp(18px, 4vw, 30px);
 }
 
-.work-card-copy h3 {
+.work-card-copy :is(h3, h4) {
   margin-block: 10px 8px;
   font-size: clamp(1.65rem, 3vw, 2.45rem);
 }
 
-.work-card-copy h3 svg {
+.work-card-copy :is(h3, h4) svg {
   flex: 0 0 auto;
   width: 0.55em;
   height: 0.55em;
@@ -279,15 +274,6 @@
   background: #d5bce8;
   border-color: #d5bce8;
   color: #201529;
-}
-
-.work-secondary {
-  margin-top: 52px;
-}
-
-.work-secondary > p {
-  margin-bottom: 16px;
-  color: var(--muted);
 }
 
 .work-hero {
@@ -736,7 +722,6 @@
 }
 
 @media (max-width: 640px) {
-  .featured-work,
   .work-home-grid,
   .work-index-grid,
   .document-proof,
@@ -761,7 +746,7 @@
     display: block;
   }
 
-  .work-home-grid > .work-card:nth-child(3):last-child h3 a {
+  .work-home-grid > .work-card:nth-child(3):last-child :is(h3, h4) a {
     justify-content: space-between;
   }
 
@@ -774,7 +759,7 @@
     padding: 12px 14px;
   }
 
-  .work-home-grid .work-card-copy h3 {
+  .work-home-grid .work-card-copy :is(h3, h4) {
     margin-block: 4px;
     font-size: 1.38rem;
   }
@@ -819,27 +804,27 @@
   }
 
   .work-hero {
-    padding-block: 22px 20px;
+    padding-block: 16px 14px;
   }
 
   .work-hero h1 {
-    margin-block: 8px 10px;
+    margin-block: 6px 8px;
     font-size: clamp(2.4rem, 10vw, 3.2rem);
   }
 
   .work-deck {
-    font-size: 0.96rem;
-    line-height: 1.5;
+    font-size: 0.92rem;
+    line-height: 1.44;
   }
 
   .work-jumps {
-    margin-top: 14px;
-    gap: 8px;
+    margin-top: 12px;
+    gap: 6px;
   }
 
   .work-jumps a {
-    min-height: 36px;
-    padding: 6px 11px;
+    min-height: 44px;
+    padding: 8px 14px;
     border: 1px solid var(--control-border);
     border-radius: 999px;
     background: var(--surface);
@@ -848,25 +833,29 @@
     gap: 5px;
   }
 
+  .work-jumps a:hover {
+    border-color: var(--accent);
+  }
+
   .work-jumps a svg {
     width: 0.9em;
     height: 0.9em;
   }
 
   .work-group {
-    padding-block: 20px;
+    padding-block: 16px;
   }
 
   .work-group h2 {
     font-size: 1.75rem;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .work-card-copy {
     padding: 16px;
   }
 
-  .work-card-copy h3 {
+  .work-card-copy :is(h3, h4) {
     margin-block: 6px;
     font-size: 1.55rem;
   }

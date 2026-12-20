@@ -406,6 +406,18 @@ test("mobile work index fits first complete Solace AI card above fold and states
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/work/");
 
+  await expect(page.locator(".work-card h3")).toHaveCount(8);
+  await expect(page.locator(".work-card h4")).toHaveCount(0);
+
+  const jumpLinks = page.locator(".work-jumps a");
+  const jumpCount = await jumpLinks.count();
+  expect(jumpCount).toBe(3);
+  for (let i = 0; i < jumpCount; i++) {
+    const jumpBox = await jumpLinks.nth(i).boundingBox();
+    expect(jumpBox).not.toBeNull();
+    expect(jumpBox!.height).toBeGreaterThanOrEqual(44);
+  }
+
   const solaceCard = page.locator('.work-card[data-project="solace-ai"]');
   await expect(solaceCard).toBeVisible();
   await expect(solaceCard).toContainText("Public repository");

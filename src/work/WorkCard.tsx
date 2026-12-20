@@ -15,10 +15,13 @@ const preview: Record<WorkProject["motif"], string[]> = {
 export default function WorkCard({
   project,
   featured = false,
+  headingTag = "h3",
 }: {
   project: WorkProject;
   featured?: boolean;
+  headingTag?: "h3" | "h4";
 }) {
+  const Heading = headingTag;
   return (
     <article className="work-card" data-project={project.slug}>
       {featured && (
@@ -35,14 +38,14 @@ export default function WorkCard({
         <p className="work-meta" id={`work-scope-${project.slug}`}>
           {project.domain} <span aria-hidden="true">·</span> {project.status}
         </p>
-        <h3>
+        <Heading>
           <a
             href={workPath(project.slug)}
             aria-describedby={`work-scope-${project.slug}`}
           >
             {project.name} <FiArrowRight aria-hidden="true" />
           </a>
-        </h3>
+        </Heading>
         <p>{project.description}</p>
         <ul className="tags" aria-label="Technology">
           {project.stack.slice(0, 3).map((item) => (

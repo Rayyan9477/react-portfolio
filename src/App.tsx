@@ -121,9 +121,8 @@ export default function App() {
           top > line &&
           top <= line + 96 &&
           (travelingTo.current === candidate ||
-            (lastNavTarget === candidate &&
-              Math.abs(window.scrollY - lastNavScrollY) < 8) ||
-            hashId === candidate)
+            ((lastNavTarget === candidate || hashId === candidate) &&
+              Math.abs(window.scrollY - lastNavScrollY) < 8))
         ) {
           setActive((current) => (current === candidate ? current : candidate));
           return;
@@ -268,6 +267,7 @@ export default function App() {
                       key={project.slug}
                       project={project}
                       featured={featuredSlugs.has(project.slug)}
+                      headingTag="h4"
                     />
                   ))}
               </div>

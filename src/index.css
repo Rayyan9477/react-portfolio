@@ -394,11 +394,6 @@ nav a[aria-current] {
   gap: 35px;
   margin-bottom: 40px;
 }
-.section-heading > p {
-  color: var(--muted);
-  font-size: 0.86rem;
-  flex-shrink: 0;
-}
 .tags {
   list-style: none;
   display: flex;
