@@ -3,6 +3,7 @@ import {
   IconAnchorDown,
   IconDownload,
   IconExternalArrow,
+  IconInternalArrow,
 } from "../components/chrome/Icons.tsx";
 import SiteFooter from "../components/chrome/SiteFooter.tsx";
 import SiteHeader from "../components/chrome/SiteHeader.tsx";
@@ -79,7 +80,7 @@ function CaseSourceLink({
   href: string;
   className: string;
 }) {
-  if (href.startsWith("https://")) {
+  if (/^https?:\/\//i.test(href)) {
     return (
       <a
         className={className}
@@ -91,9 +92,16 @@ function CaseSourceLink({
       </a>
     );
   }
+  if (/\.pdf(?:$|[?#])/i.test(href)) {
+    return (
+      <a className={className} href={href} download>
+        {label} <IconDownload />
+      </a>
+    );
+  }
   return (
-    <a className={className} href={href} download>
-      {label} <IconDownload />
+    <a className={className} href={href}>
+      {label} <IconInternalArrow />
     </a>
   );
 }
@@ -103,7 +111,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
   const previous =
     workProjects[(index + workProjects.length - 1) % workProjects.length];
   const next = workProjects[(index + 1) % workProjects.length];
-  const [primaryLabel, primaryHref] = project.sources[0];
+  const primarySource = project.sources[0];
 
   return (
     <article className="work-case">
@@ -144,10 +152,14 @@ function CaseStudy({ project }: { project: WorkProject }) {
               <dt>Context</dt>
               <dd>{project.contextLabel}</dd>
             </div>
-            <div className="case-meta-row" data-testid="case-stack-pills">
+            <div className="case-meta-row">
               <dt>Stack</dt>
               <dd>
-                <ul className="tags" aria-label="Technology">
+                <ul
+                  className="tags"
+                  aria-label="Technology"
+                  data-testid="case-stack-pills"
+                >
                   {project.stack.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -155,11 +167,13 @@ function CaseStudy({ project }: { project: WorkProject }) {
               </dd>
             </div>
           </dl>
-          <CaseSourceLink
-            label={primaryLabel}
-            href={primaryHref}
-            className="button small case-primary-source"
-          />
+          {primarySource && (
+            <CaseSourceLink
+              label={primarySource[0]}
+              href={primarySource[1]}
+              className="button small case-primary-source"
+            />
+          )}
         </aside>
       </header>
       <div className="shell case-body">

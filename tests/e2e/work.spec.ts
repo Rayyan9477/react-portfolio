@@ -517,9 +517,21 @@ test("all eight case studies surface hero metadata, primary CTA, and evidence bo
     ).toBeVisible();
     const primaryCta = meta.locator(".case-primary-source");
     await expect(primaryCta, `${slug} desktop primary CTA`).toBeVisible();
+    await expect(
+      primaryCta.locator('svg[aria-hidden="true"]'),
+      `${slug} desktop primary CTA icon`,
+    ).toHaveCount(1);
     if (isPdf) {
       await expect(primaryCta).toHaveText(/Resume summary \(PDF\)/);
       await expect(primaryCta).toHaveAttribute("download", "");
+      await expect(primaryCta).not.toHaveAttribute("target");
+      const sourceLink = page.locator("#sources a.text-link");
+      await expect(sourceLink).toHaveCount(1);
+      await expect(sourceLink).toHaveAttribute("download", "");
+      await expect(sourceLink).not.toHaveAttribute("target");
+      await expect(sourceLink.locator('svg[aria-hidden="true"]')).toHaveCount(
+        1,
+      );
       await expect(
         page.locator("#engineering").getByRole("heading", {
           level: 3,
@@ -539,6 +551,40 @@ test("all eight case studies surface hero metadata, primary CTA, and evidence bo
       `${slug} desktop meta bottom <= 1000`,
     ).toBeLessThanOrEqual(1000);
 
+    const dKickerBox = await page
+      .locator("#evidence .evidence-kicker")
+      .boundingBox();
+    const dHeadingBox = await page.locator("#evidence-heading").boundingBox();
+    const dBadgeBox = await page
+      .locator("#evidence .provenance-badge")
+      .boundingBox();
+    expect(dKickerBox, `${slug} desktop kicker box`).not.toBeNull();
+    expect(dHeadingBox, `${slug} desktop heading box`).not.toBeNull();
+    expect(dBadgeBox, `${slug} desktop badge box`).not.toBeNull();
+    expect(
+      dHeadingBox!.y,
+      `${slug} desktop heading sits below kicker`,
+    ).toBeGreaterThanOrEqual(dKickerBox!.y + dKickerBox!.height - 1);
+    expect(
+      dBadgeBox!.y,
+      `${slug} desktop badge sits below heading`,
+    ).toBeGreaterThanOrEqual(dHeadingBox!.y + dHeadingBox!.height - 1);
+
+    if (slug === "qwen-image-lora") {
+      const ddStyles = await page
+        .locator(".model-inventory dd")
+        .first()
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            fontFamily: style.fontFamily,
+            fontVariantNumeric: style.fontVariantNumeric,
+          };
+        });
+      expect(ddStyles.fontFamily).toMatch(/Instrument Sans/i);
+      expect(ddStyles.fontVariantNumeric).toBe("tabular-nums");
+    }
+
     const evidenceBody = page.getByTestId("evidence-body");
     await expect(evidenceBody, `${slug} desktop evidence body`).toBeVisible();
     const evidenceBodyBox = await evidenceBody.boundingBox();
@@ -551,6 +597,18 @@ test("all eight case studies surface hero metadata, primary CTA, and evidence bo
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/work/${slug}/`);
     await page.evaluate(() => document.fonts.ready);
+
+    const breadcrumbLinks = page.locator(".work-case .breadcrumb a");
+    const breadcrumbCount = await breadcrumbLinks.count();
+    expect(breadcrumbCount, `${slug} mobile breadcrumb links`).toBe(2);
+    for (let i = 0; i < breadcrumbCount; i++) {
+      const crumbBox = await breadcrumbLinks.nth(i).boundingBox();
+      expect(crumbBox, `${slug} mobile breadcrumb link ${i}`).not.toBeNull();
+      expect(
+        crumbBox!.height,
+        `${slug} mobile breadcrumb link ${i} height >= 44`,
+      ).toBeGreaterThanOrEqual(44);
+    }
 
     const heading = page.locator("#evidence-heading");
     const badge = page.locator("#evidence .provenance-badge");
@@ -597,7 +655,7 @@ test("case study jump links match visible landmarks and tech pills stay in case-
 
     await expect(
       page.locator(
-        '[data-testid="case-hero-meta"] [data-testid="case-stack-pills"]',
+        '[data-testid="case-hero-meta"] ul.tags[data-testid="case-stack-pills"]',
       ),
     ).toHaveCount(1);
     await expect(page.locator("#engineering .tags")).toHaveCount(0);
@@ -617,31 +675,61 @@ test("case study jump links match visible landmarks and tech pills stay in case-
     }
   }
 
-  // Mobile jump link scroll clearance
+  // Mobile jump link scroll clearance (reduced motion avoids false positive mid-smooth-scroll)
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/work/usd-volatility-forecasting/");
   await page.evaluate(() => document.fonts.ready);
 
+  let previousLandingScroll = 0;
   for (const [label, target] of [
     ["Evidence", "#evidence"],
     ["Engineering", "#engineering"],
     ["Sources", "#sources"],
   ] as const) {
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page
       .getByRole("navigation", { name: "On this page" })
       .getByRole("link", { name: label, exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`${target}$`));
-    await expect
-      .poll(async () => {
-        const headerBox = await page
-          .locator("header.site-header")
-          .boundingBox();
-        const sectionBox = await page.locator(target).boundingBox();
-        return sectionBox && headerBox
-          ? sectionBox.y - (headerBox.y + headerBox.height)
-          : -1;
-      })
-      .toBeGreaterThanOrEqual(0);
+
+    const metrics = await page.evaluate((selector) => {
+      const header = document.querySelector("header.site-header")!;
+      const section = document.querySelector(selector)!;
+      const headerBox = header.getBoundingClientRect();
+      const sectionBox = section.getBoundingClientRect();
+      return {
+        scrollY: window.scrollY,
+        maxScroll:
+          document.documentElement.scrollHeight -
+          document.documentElement.clientHeight,
+        headerBottom: headerBox.y + headerBox.height,
+        sectionTop: sectionBox.y,
+      };
+    }, target);
+
+    expect(
+      metrics.scrollY,
+      `${target} actually scrolled down from 0`,
+    ).toBeGreaterThan(0);
+    if (target === "#engineering" || target === "#sources") {
+      expect(
+        metrics.scrollY,
+        `${target} scrolled further than prior section`,
+      ).toBeGreaterThan(previousLandingScroll);
+    }
+    previousLandingScroll = metrics.scrollY;
+
+    expect(
+      metrics.sectionTop,
+      `${target} clears sticky header bottom`,
+    ).toBeGreaterThanOrEqual(metrics.headerBottom - 1);
+    if (metrics.scrollY < metrics.maxScroll - 2) {
+      expect(
+        metrics.sectionTop,
+        `${target} lands near top of viewport below header`,
+      ).toBeLessThanOrEqual(metrics.headerBottom + 80);
+    }
   }
 });
