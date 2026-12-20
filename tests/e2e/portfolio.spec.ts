@@ -1030,6 +1030,21 @@ test("homepage selected work matches canonical workGroups, includes all eight pr
   await expect(selected.locator(".work-card")).toHaveCount(8);
   await expect(selected.locator(".work-card h4")).toHaveCount(8);
   await expect(selected.locator(".work-card h3")).toHaveCount(0);
+  const headingStyle = await selected
+    .locator(".work-card h4")
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        fontFamily: style.fontFamily,
+        fontWeight: style.fontWeight,
+        lineHeight: Number.parseFloat(style.lineHeight),
+        fontSize: Number.parseFloat(style.fontSize),
+      };
+    });
+  expect(headingStyle.fontFamily).toContain("Instrument Serif");
+  expect(headingStyle.fontWeight).toBe("400");
+  expect(headingStyle.lineHeight / headingStyle.fontSize).toBeCloseTo(1.08, 2);
 
   for (const slug of ["solace-ai", "auto-apply-ai", "prism", "medcodex"]) {
     const card = selected.locator(`.work-card[data-project="${slug}"]`);
