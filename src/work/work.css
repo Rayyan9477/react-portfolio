@@ -679,6 +679,17 @@
   display: none;
   margin: 0;
   padding: 0 12px 12px 38px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.field-selector .source-region strong,
+.field-selector .source-region span {
+  display: block;
+}
+
+.field-selector .source-region strong {
+  color: #e9edf3;
 }
 
 .field-selector input:checked ~ .source-region {
@@ -757,25 +768,159 @@
   margin: 0;
 }
 
-.drift-figure ul {
+.drift-figure figcaption {
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.drift-chart {
+  margin-top: 14px;
+}
+
+.drift-plot {
+  position: relative;
+  padding-top: 1.85rem;
+}
+
+.drift-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 12.5rem;
+  column-gap: 10px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.drift-overlay-track {
+  grid-column: 2;
+  position: relative;
+}
+
+.drift-threshold-line {
+  position: absolute;
+  top: 1.45rem;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #fef08a 0 4px,
+    transparent 4px 7px
+  );
+  box-shadow: 0 0 0 1px rgba(11, 16, 24, 0.7);
+}
+
+.drift-threshold-label {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  border-radius: 4px;
+  background: var(--surface);
+  color: #fef08a;
+  font: 500 0.68rem/1.25 var(--mono);
+  white-space: nowrap;
+}
+
+.drift-list {
   list-style: none;
-  margin: 15px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
-.drift-figure li {
+.drift-row {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) minmax(7rem, 12rem);
+  grid-template-columns: 4.25rem minmax(0, 1fr) 12.5rem;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   font-size: 0.82rem;
+  line-height: 1.35;
 }
 
-.drift-figure meter {
+.drift-week {
+  color: #e9edf3;
+}
+
+.drift-track {
+  position: relative;
+  display: block;
   width: 100%;
   height: 24px;
+  background: var(--surface-inset);
+  border: 1px solid #354558;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.drift-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px 0 0 3px;
+}
+
+.drift-fill[data-zone="baseline"] {
+  background: #74b374;
+}
+
+.drift-fill[data-zone="watch"] {
+  background: #eab308;
+}
+
+.drift-fill[data-zone="alert"] {
+  background: #f87171;
+}
+
+.drift-track-threshold {
+  display: none;
+}
+
+.drift-value {
+  color: #e9edf3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drift-scale-row {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 12.5rem;
+  column-gap: 10px;
+  margin-top: 8px;
+}
+
+.drift-scale {
+  grid-column: 2;
+  position: relative;
+  height: 1.15rem;
+  border-top: 1px solid #354558;
+}
+
+.drift-tick {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font: 500 0.66rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drift-tick-start {
+  transform: translateX(0);
+}
+
+.drift-tick-end {
+  transform: translateX(-100%);
+}
+
+.drift-tick-threshold {
+  color: #fef08a;
 }
 
 .model-inventory,
@@ -1096,14 +1241,64 @@
     margin-top: 12px;
   }
 
-  .drift-figure li {
-    grid-template-columns: 1fr auto;
-    gap: 2px 8px;
+  .drift-plot {
+    padding-top: 1.75rem;
   }
 
-  .drift-figure meter {
+  .drift-overlay {
+    display: block;
+  }
+
+  .drift-overlay-track {
+    height: 100%;
+  }
+
+  .drift-threshold-line {
+    top: 1.4rem;
+    bottom: auto;
+    height: 0.35rem;
+    background: #fef08a;
+    box-shadow: none;
+  }
+
+  .drift-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .drift-value {
+    justify-self: end;
+    font-size: 0.78rem;
+  }
+
+  .drift-track {
     grid-column: 1 / -1;
     grid-row: 2;
+    height: 22px;
+  }
+
+  .drift-track-threshold {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #fef08a 0 4px,
+      transparent 4px 7px
+    );
+    box-shadow: 0 0 0 1px rgba(11, 16, 24, 0.75);
+    z-index: 1;
+  }
+
+  .drift-scale-row {
+    display: block;
+  }
+
+  .drift-tick {
+    font-size: 0.62rem;
   }
 
   .model-inventory {

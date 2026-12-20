@@ -1,13 +1,7 @@
 import { type WorkProject } from "../data/work.ts";
 import ProvenanceBadge from "./ProvenanceBadge.tsx";
-
-const drift = [
-  { week: "Week 1", score: 8 },
-  { week: "Week 2", score: 14 },
-  { week: "Week 3", score: 18 },
-  { week: "Week 4", score: 31 },
-];
-const driftThreshold = 25;
+import UsdVolatilityEvidence from "./evidence/UsdVolatilityEvidence.tsx";
+import VeridocEvidence from "./evidence/VeridocEvidence.tsx";
 
 export default function ProjectEvidence({ project }: { project: WorkProject }) {
   const { evidence } = project;
@@ -46,67 +40,10 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
         )}
 
         {evidence.kind === "document" && (
-          <div className="document-proof">
-            <fieldset className="evidence-controls">
-              <legend>Extracted fields</legend>
-              {evidence.lines.map((line, index) => (
-                <div className="field-selector" key={line.region}>
-                  <input
-                    type="radio"
-                    name="invoice-field"
-                    id={`source-${line.region}`}
-                    aria-describedby={`region-${line.region}`}
-                    defaultChecked={index === 0}
-                  />
-                  <label htmlFor={`source-${line.region}`}>{line.label}</label>
-                  <p className="source-region" id={`region-${line.region}`}>
-                    <strong>{line.value}</strong> <span>{line.detail}</span>
-                  </p>
-                </div>
-              ))}
-            </fieldset>
-            <figure className="invoice" aria-labelledby="invoice-caption">
-              <figcaption id="invoice-caption">EXAMPLE INVOICE</figcaption>
-              <dl>
-                {evidence.lines.map((line) => (
-                  <div key={line.region} data-region={line.region}>
-                    <dt>{line.label}</dt>
-                    <dd>{line.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </figure>
-          </div>
+          <VeridocEvidence lines={evidence.lines} />
         )}
 
-        {evidence.kind === "forecast" && (
-          <figure className="drift-figure">
-            <figcaption>
-              Example drift scores by observation window · illustrative
-              threshold {driftThreshold / 100}
-            </figcaption>
-            <ul>
-              {drift.map(({ week, score }) => (
-                <li key={week}>
-                  <span>{week}</span>
-                  <meter
-                    aria-label={`${week} drift score`}
-                    min={0}
-                    max={0.4}
-                    low={0.15}
-                    high={driftThreshold / 100}
-                    optimum={0}
-                    value={score / 100}
-                  />
-                  <strong>
-                    {(score / 100).toFixed(2)}
-                    {score > driftThreshold ? " · above threshold" : ""}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          </figure>
-        )}
+        {evidence.kind === "forecast" && <UsdVolatilityEvidence />}
 
         {evidence.kind === "inventory" && (
           <dl className="model-inventory">

@@ -14,7 +14,7 @@ export const veridoc: WorkProject = {
   description:
     "PDF extraction that lets a reviewer trace each structured field back to the area of the source page it came from.",
   motif: "page",
-  proof: "Follow the field back to the page",
+  proof: "Trace each field to its page region",
   proofLabel: "Synthetic invoice",
   evidence: {
     kind: "document",
@@ -40,13 +40,13 @@ export const veridoc: WorkProject = {
     ],
   },
   context:
-    "Exporting a PDF to structured data helps downstream systems. It can also strip away the visual context a reviewer needs to distinguish a subtotal from the final amount.",
+    "Exporting a PDF to structured JSON strips away where each value appeared on the page. A reviewer still needs visual context to confirm that an invoice number, date, and total came from the expected block before downstream export.",
   decision:
     "Give a reviewer a path from an extracted field to its source page and bounding box. The reviewer can then check the field in context before exporting it.",
   implementation:
-    "The project documentation describes a Source View, dual vision-language model reconciliation, validation, confidence signals, and structured exports. The repository status page distinguishes working development features from flag-gated and planned work.",
+    "I built a PDF extraction pipeline and Source View architecture combining dual vision-language model reconciliation, validation checks, confidence signals, and structured exports, with a public status page distinguishing working development features from flag-gated and planned work.",
   result:
-    "The public specification shows how a field, its validation state, and the source region fit together. This synthetic invoice illustrates the review interaction.",
+    "The public specification defines the full field-to-source architecture; this synthetic invoice illustrates the provenance review interaction across three traced fields without claiming live extraction accuracy.",
   boundary:
     "The highlighted regions belong to a fictional invoice created for this portfolio. They illustrate provenance and are independent of the project’s extraction accuracy.",
   stack: [
@@ -56,6 +56,7 @@ export const veridoc: WorkProject = {
     "Validation",
   ],
   sources: [
+    ["GitHub repository", veridocRepo],
     ["Product overview", `${veridocRepo}/blob/main/docs/PRODUCT_OVERVIEW.md`],
     ["Implementation status", `${veridocRepo}/blob/main/docs/STATUS.md`],
   ],

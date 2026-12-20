@@ -7,7 +7,7 @@ const cases = [
   ["prism", "Prism"],
   ["medcodex", "MedCodex"],
   ["veridoc", "Veridoc"],
-  ["usd-volatility-forecasting", "USD Volatility Forecasting MLOps"],
+  ["usd-volatility-forecasting", "EUR/USD Volatility Forecasting MLOps"],
   ["qwen-image-lora", "Qwen-Image LoRA"],
   ["linkedin-mcp", "LinkedIn MCP"],
 ] as const;
@@ -732,4 +732,289 @@ test("case study jump links match visible landmarks and tech pills stay in case-
       ).toBeLessThanOrEqual(metrics.headerBottom + 80);
     }
   }
+});
+
+test("veridoc radio highlight moves cleanly with 0px mobile height delta, zero clipping, keyboard stability, and honest copy", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/veridoc/");
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.locator("#evidence img")).toHaveCount(0);
+  await expect(page.locator("#evidence-heading")).toHaveText(
+    "Trace each field to its page region",
+  );
+  await expect(page.locator(".case-problem")).not.toContainText(/subtotal/i);
+  await expect(page.locator("#engineering")).not.toContainText(/subtotal/i);
+
+  const primaryCta = page.locator(
+    '[data-testid="case-hero-meta"] .case-primary-source',
+  );
+  await expect(primaryCta).toContainText("GitHub repository");
+  await expect(primaryCta).toHaveAttribute(
+    "href",
+    "https://github.com/Rayyan9477/Agentic-Document-Extraction-PDF",
+  );
+  await expect(page.locator("#sources a.text-link").first()).toContainText(
+    "GitHub repository",
+  );
+
+  const fieldset = page.locator("fieldset.evidence-controls");
+  const evidence = page.locator("#evidence");
+  const boundary = page.locator(".evidence-boundary");
+
+  const measureGeometry = () =>
+    page.evaluate(() => {
+      const ev = document.querySelector("#evidence")!;
+      const bnd = document.querySelector(".evidence-boundary")!;
+      const evRect = ev.getBoundingClientRect();
+      const bndRect = bnd.getBoundingClientRect();
+      const activeDetail = document.querySelector(
+        ".field-selector input:checked ~ .source-region span",
+      );
+      const detailLines = activeDetail
+        ? (() => {
+            const range = document.createRange();
+            range.selectNodeContents(activeDetail);
+            return range.getClientRects().length;
+          })()
+        : 0;
+      return {
+        scrollY: window.scrollY,
+        evidenceHeight: Math.round(evRect.height * 100) / 100,
+        evidenceBottom: evRect.bottom,
+        boundaryBottom: bndRect.bottom,
+        detailLines,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        activeInFieldset: Boolean(
+          document.activeElement?.closest("fieldset.evidence-controls"),
+        ),
+      };
+    });
+
+  const radios = [
+    { name: "Invoice number", region: "header" },
+    { name: "Issue date", region: "date" },
+    { name: "Invoice total", region: "total" },
+  ] as const;
+
+  const firstRadio = page.getByRole("radio", { name: radios[0].name });
+  await firstRadio.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  await firstRadio.focus();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+  await expect(firstRadio).toBeChecked();
+
+  const initial = await measureGeometry();
+  expect(initial.activeInFieldset).toBe(true);
+  expect(initial.overflowX).toBe(false);
+  expect(initial.boundaryBottom).toBeLessThanOrEqual(
+    initial.evidenceBottom + 0.5,
+  );
+  expect(initial.detailLines).toBe(1);
+
+  for (const step of [radios[1], radios[2], radios[0]]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("radio", { name: step.name })).toBeChecked();
+    await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
+      "background-color",
+      "rgb(196, 225, 204)",
+    );
+    await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
+      "border-top-color",
+      "rgb(52, 119, 100)",
+    );
+
+    for (const other of radios) {
+      if (other.region !== step.region) {
+        await expect(
+          page.locator(`[data-region="${other.region}"]`),
+        ).not.toHaveCSS("background-color", "rgb(196, 225, 204)");
+      }
+    }
+
+    const current = await measureGeometry();
+    expect(current.activeInFieldset, `${step.name} keeps focus`).toBe(true);
+    expect(current.scrollY, `${step.name} ΔscrollY === 0`).toBe(
+      initial.scrollY,
+    );
+    expect(
+      current.evidenceHeight,
+      `${step.name} 0px .evidence height delta`,
+    ).toBe(initial.evidenceHeight);
+    expect(
+      current.boundaryBottom,
+      `${step.name} boundary unclipped`,
+    ).toBeLessThanOrEqual(current.evidenceBottom + 0.5);
+    expect(current.detailLines, `${step.name} detail on 1 line`).toBe(1);
+    expect(current.overflowX, `${step.name} no horizontal overflow`).toBe(
+      false,
+    );
+  }
+
+  await expect(evidence).toBeVisible();
+  await expect(fieldset).toBeVisible();
+  await expect(boundary).toBeVisible();
+
+  const noJsContext = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const noJsPage = await noJsContext.newPage();
+    await noJsPage.setViewportSize({ width: 390, height: 844 });
+    await noJsPage.goto("/work/veridoc/");
+    await expect(noJsPage.locator("#evidence img")).toHaveCount(0);
+    await expect(
+      noJsPage.getByRole("radio", { name: "Invoice number" }),
+    ).toBeChecked();
+    await expect(noJsPage.locator('[data-region="header"]')).toHaveCSS(
+      "background-color",
+      "rgb(196, 225, 204)",
+    );
+
+    await noJsPage.locator('label[for="source-date"]').click();
+    await expect(
+      noJsPage.getByRole("radio", { name: "Issue date" }),
+    ).toBeChecked();
+    await expect(noJsPage.locator('[data-region="date"]')).toHaveCSS(
+      "background-color",
+      "rgb(196, 225, 204)",
+    );
+
+    await noJsPage.locator('label[for="source-total"]').click();
+    await expect(
+      noJsPage.getByRole("radio", { name: "Invoice total" }),
+    ).toBeChecked();
+    await expect(noJsPage.locator('[data-region="total"]')).toHaveCSS(
+      "background-color",
+      "rgb(196, 225, 204)",
+    );
+  } finally {
+    await noJsContext.close();
+  }
+});
+
+test("EUR/USD volatility chart renders drawn 0.25 threshold line, x-axis scale, Week 1-4 text statuses, and Prometheus/Grafana stack", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/work/usd-volatility-forecasting/");
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "EUR/USD Volatility Forecasting MLOps",
+    }),
+  ).toBeVisible();
+
+  const stackPills = page.getByTestId("case-stack-pills");
+  for (const tech of [
+    "XGBoost",
+    "MLflow",
+    "DVC",
+    "Airflow",
+    "FastAPI",
+    "Prometheus",
+    "Grafana",
+  ]) {
+    await expect(stackPills).toContainText(tech);
+  }
+  await expect(stackPills).not.toContainText(/\bLocal\b|\bHosted\b/);
+
+  const evidence = page.locator("#evidence");
+  await expect(evidence.locator("img")).toHaveCount(0);
+  await expect(evidence.locator("meter")).toHaveCount(0);
+
+  const caption = evidence.locator(".drift-figure figcaption");
+  await expect(caption).toContainText("Example drift scores");
+  await expect(caption).toContainText("0.15–0.25");
+  await expect(caption).toContainText("0.25");
+
+  const threshold = page.getByTestId("drift-threshold-line");
+  await expect(threshold).toBeVisible();
+  await expect(threshold).toContainText("0.25 threshold");
+
+  const scale = evidence.locator(".drift-scale");
+  for (const tick of ["0.00", "0.10", "0.20", "0.25", "0.30", "0.40"]) {
+    await expect(scale).toContainText(tick);
+  }
+
+  const expectedWeeks = [
+    {
+      week: "Week 1",
+      status: "0.08 · baseline",
+      color: "rgb(116, 179, 116)",
+      ratio: 0.2,
+    },
+    {
+      week: "Week 2",
+      status: "0.14 · baseline",
+      color: "rgb(116, 179, 116)",
+      ratio: 0.35,
+    },
+    {
+      week: "Week 3",
+      status: "0.18 · watch zone",
+      color: "rgb(234, 179, 8)",
+      ratio: 0.45,
+    },
+    {
+      week: "Week 4",
+      status: "0.31 · above threshold",
+      color: "rgb(248, 113, 113)",
+      ratio: 0.775,
+    },
+  ];
+
+  const rows = evidence.locator(".drift-row");
+  await expect(rows).toHaveCount(4);
+
+  for (let i = 0; i < expectedWeeks.length; i++) {
+    const spec = expectedWeeks[i];
+    const row = rows.nth(i);
+    await expect(row).toContainText(spec.week);
+    await expect(row).toContainText(spec.status);
+    const fill = row.locator(".drift-fill");
+    await expect(fill).toHaveCSS("background-color", spec.color);
+    const trackBox = await row.locator(".drift-track").boundingBox();
+    const fillBox = await fill.boundingBox();
+    expect(trackBox).not.toBeNull();
+    expect(fillBox).not.toBeNull();
+    expect(fillBox!.width / trackBox!.width).toBeCloseTo(spec.ratio, 2);
+  }
+
+  const thresholdGeometry = await page.evaluate(() => {
+    const line = document.querySelector(
+      '[data-testid="drift-threshold-line"]',
+    )!;
+    const track = document.querySelector(".drift-track")!;
+    const lineBox = line.getBoundingClientRect();
+    const trackBox = track.getBoundingClientRect();
+    return {
+      offsetRatio:
+        (lineBox.left + lineBox.width / 2 - trackBox.left) / trackBox.width,
+      rawLeftStyle: getComputedStyle(line).left,
+      trackWidth: trackBox.width,
+    };
+  });
+  expect(thresholdGeometry.offsetRatio).toBeCloseTo(0.625, 2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/usd-volatility-forecasting/");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByTestId("drift-threshold-line")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
