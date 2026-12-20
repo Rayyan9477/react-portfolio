@@ -20,7 +20,7 @@ export function buildMailtoDraft(
   const draftText = `Name: ${fields.fullName.trim()}\nEmail: ${fields.email.trim()}\n\n${fields.message.trim()}`;
   const base = `mailto:${toEmail}?subject=Portfolio%20inquiry`;
   const encodedBody = new URLSearchParams({
-    body: draftText.replaceAll("\n", "\r\n"),
+    body: draftText.replace(/\r?\n/g, "\r\n"),
   })
     .toString()
     .replaceAll("+", "%20");
@@ -107,7 +107,9 @@ export default function Contact() {
         value && !value.trim() ? `Enter ${label}.` : "",
       );
       setFields((previous) => ({ ...previous, [field]: value }));
-      setState("idle");
+      setState((current) =>
+        current === "success" || current === "draft" ? "idle" : current,
+      );
     };
   }
 
@@ -250,7 +252,9 @@ export default function Contact() {
               const value = event.currentTarget.value.trim();
               event.currentTarget.setCustomValidity("");
               setFields((previous) => ({ ...previous, email: value }));
-              setState("idle");
+              setState((current) =>
+                current === "success" || current === "draft" ? "idle" : current,
+              );
             }}
             readOnly={state === "sending"}
           />

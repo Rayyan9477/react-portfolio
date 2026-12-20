@@ -174,17 +174,57 @@ test("unconfigured contact opens and copies a short draft without losing input",
   const draftButton = page.getByRole("button", { name: "Prepare email draft" });
   await expect(draftButton).toBeVisible();
   await draftButton.click();
-  await expect(page.getByRole("status")).toContainText("Your message is ready");
+  const draftCallout = page.locator(
+    '#contact .form-callout.form-callout-draft[data-status="draft"]',
+  );
+  await expect(draftCallout).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Open email draft" }),
-  ).toHaveAttribute("href", /^mailto:rayyanahmed265@yahoo\.com\?subject=/);
-  const draft = await page
-    .getByRole("link", { name: "Open email draft" })
-    .getAttribute("href");
+    draftCallout.locator('.form-callout-header svg[aria-hidden="true"]'),
+  ).toHaveCount(1);
+  await expect(page.getByRole("status")).toContainText("Your message is ready");
+  const draftActions = draftCallout.locator(".email-draft-actions");
+  const copyDraftButton = draftActions.getByRole("button", {
+    name: "Copy draft",
+  });
+  const openDraftLink = draftActions.getByRole("link", {
+    name: "Open email draft",
+  });
+  await expect(openDraftLink).toHaveAttribute(
+    "href",
+    /^mailto:rayyanahmed265@yahoo\.com\?subject=/,
+  );
+  const copyDraftBox = await copyDraftButton.boundingBox();
+  const openDraftBox = await openDraftLink.boundingBox();
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  expect(copyDraftBox).not.toBeNull();
+  expect(openDraftBox).not.toBeNull();
+  expect(copyDraftBox!.x).toBeGreaterThanOrEqual(0);
+  expect(openDraftBox!.x).toBeGreaterThanOrEqual(0);
+  expect(copyDraftBox!.x + copyDraftBox!.width).toBeLessThanOrEqual(
+    viewportWidth,
+  );
+  expect(openDraftBox!.x + openDraftBox!.width).toBeLessThanOrEqual(
+    viewportWidth,
+  );
+  const actionsOverlap =
+    copyDraftBox!.x < openDraftBox!.x + openDraftBox!.width &&
+    copyDraftBox!.x + copyDraftBox!.width > openDraftBox!.x &&
+    copyDraftBox!.y < openDraftBox!.y + openDraftBox!.height &&
+    copyDraftBox!.y + copyDraftBox!.height > openDraftBox!.y;
+  expect(actionsOverlap).toBe(false);
+  if (viewportWidth >= 1000) {
+    expect(Math.abs(copyDraftBox!.y - openDraftBox!.y)).toBeLessThanOrEqual(12);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const draft = await openDraftLink.getAttribute("href");
   expect(new URL(draft!).searchParams.get("body")).toContain(
     "A test inquiry that must never be sent to a real recipient.",
   );
-  await page.getByRole("button", { name: "Copy draft" }).click();
+  await copyDraftButton.click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   await expect
     .poll(() =>
@@ -461,7 +501,11 @@ test("copy draft copies the current message and does not send it", async ({
 
   const revision = "Revised draft: " + "ë".repeat(4900);
   await messageField.fill(revision);
-  await prepareDraft.click();
+  const submitButton = page.locator('#contact button[type="submit"]');
+  await expect(submitButton).toHaveText(
+    configured ? "Try again" : "Prepare email draft",
+  );
+  await submitButton.click();
   await expect(copyDraft).toBeVisible();
   const sentAfterEdit = deliveries;
   await copyDraft.click();
@@ -546,6 +590,8 @@ test("skip link stays hidden when scrolled on mobile and reveals only on keyboar
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
+  await expect(skipLink).toHaveCSS("outline-offset", "2px");
+  await expect(skipLink).toHaveCSS("white-space", "normal");
   const tabBox = await skipLink.boundingBox();
   expect(tabBox).not.toBeNull();
   expect(tabBox!.height).toBeGreaterThanOrEqual(40);
@@ -568,6 +614,10 @@ test("contact ready state shows required marks, GitHub link, non-contradictory n
     );
     await expect(mark).toHaveText("*");
     await expect(mark).toHaveAttribute("aria-hidden", "true");
+    const labelFontSize = await page
+      .locator(`label[for="${id}"]`)
+      .evaluate((el) => getComputedStyle(el).fontSize);
+    await expect(mark).toHaveCSS("font-size", labelFontSize);
     const field = page.getByLabel(label, { exact: true });
     await expect(field).toBeVisible();
     await expect(field).toHaveAttribute("required", "");
@@ -780,6 +830,10 @@ test("contact error and timeout use first-person voice, framed callout, and time
   try {
     await submit.focus();
     await page.keyboard.press("Enter");
+    await expect(page.locator("#contact form")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
     await page.clock.runFor(15_100);
 
     const warningCallout = page.locator(
@@ -869,4 +923,77 @@ test("mailto draft encodes special characters (&, ?, %, quotes, newlines) while 
       ),
     )
     .toBe(expectedRaw);
+});
+
+test("editing fields during timeout recovery keeps the alert and updates the live draft", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "email-configured");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  const releaseResponse = Promise.withResolvers<void>();
+  let attempts = 0;
+  await page.route("https://formspree.io/f/**", async (route) => {
+    attempts++;
+    await releaseResponse.promise;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/#contact");
+  await fillContact(page);
+
+  const submit = page.locator('#contact button[type="submit"]');
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  try {
+    await expect.poll(() => attempts).toBe(1);
+    await expect(page.locator("#contact form")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await page.clock.runFor(15_100);
+
+    const warningCallout = page.locator(
+      '#contact .form-callout.form-callout-warning[data-status="unconfirmed"]',
+    );
+    const openLink = warningCallout.getByRole("link", {
+      name: "Open email draft",
+    });
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "I couldn’t confirm delivery.",
+    );
+    await expect(openLink).toHaveClass(/\bprimary\b/);
+
+    await page.getByLabel("Email address").fill("reviewer@example.com ");
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "I couldn’t confirm delivery.",
+    );
+    await expect(openLink).toHaveClass(/\bprimary\b/);
+    await expect(submit).toHaveText("Try again");
+    await expect(submit).not.toHaveClass(/\bprimary\b/);
+
+    const updatedMessage = "Updated follow-up message after timeout.";
+    await page.getByLabel("Message", { exact: true }).fill(updatedMessage);
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "I couldn’t confirm delivery.",
+    );
+    await expect(openLink).toHaveClass(/\bprimary\b/);
+    await expect(submit).toHaveText("Try again");
+    await expect(submit).not.toHaveClass(/\bprimary\b/);
+
+    const updatedHref = await openLink.getAttribute("href");
+    expect(new URL(updatedHref!).searchParams.get("body")).toContain(
+      updatedMessage,
+    );
+    await warningCallout.getByRole("button", { name: "Copy draft" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () =>
+          (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"),
+        ),
+      )
+      .toContain(updatedMessage);
+    expect(attempts).toBe(1);
+  } finally {
+    releaseResponse.resolve();
+  }
 });

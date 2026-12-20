@@ -229,10 +229,12 @@ nav a[aria-current] {
   height: auto;
   clip-path: none;
   overflow: visible;
+  white-space: normal;
   background: #82e6c4;
   color: #0b1018;
   padding: 12px 20px;
   border-radius: 8px;
+  outline-offset: 2px;
   font-weight: 600;
 }
 .hero {
@@ -532,6 +534,7 @@ label {
 }
 .required-mark {
   color: var(--accent);
+  font-size: 0.82rem;
 }
 input,
 textarea {
