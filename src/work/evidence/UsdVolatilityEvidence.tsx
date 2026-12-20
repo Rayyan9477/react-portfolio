@@ -12,10 +12,11 @@ const scaleTicks = [0, 0.1, 0.2, 0.25, 0.3, 0.4] as const;
 
 export default function UsdVolatilityEvidence() {
   return (
-    <figure className="drift-figure">
-      <figcaption>
+    <figure className="drift-figure" aria-labelledby="drift-caption">
+      <figcaption id="drift-caption">
         Example drift scores by observation window · watch zone 0.15–0.25 ·
         illustrative threshold {thresholdScore.toFixed(2)}
+        <span className="sr-only"> (scale 0.00 to 0.40)</span>
       </figcaption>
       <div className="drift-chart">
         <div className="drift-plot">
@@ -32,7 +33,7 @@ export default function UsdVolatilityEvidence() {
               </span>
             </div>
           </div>
-          <ul className="drift-list">
+          <ul className="drift-list" role="list">
             {driftSeries.map(({ week, score, status, zone }) => (
               <li className="drift-row" key={week}>
                 <span className="drift-week">{week}</span>

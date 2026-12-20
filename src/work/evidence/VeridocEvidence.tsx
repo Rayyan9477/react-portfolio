@@ -23,8 +23,8 @@ export default function VeridocEvidence({ lines }: { lines: DocumentLines }) {
           </div>
         ))}
       </fieldset>
-      <figure className="invoice" aria-labelledby="invoice-caption">
-        <figcaption id="invoice-caption">EXAMPLE INVOICE</figcaption>
+      <figure className="invoice">
+        <figcaption>EXAMPLE INVOICE</figcaption>
         <dl>
           {lines.map((line) => (
             <div key={line.region} data-region={line.region}>

@@ -183,7 +183,7 @@ test("no JavaScript is needed to read a case or its evidence", async ({
     ).toBeVisible();
     await expect(
       lineage.getByText(
-        "Narrative references the deterministic figure while both source counts remain visible on screen.",
+        "Narrative references the deterministic figure while both source counts stay directly inspectable in this trace.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -211,7 +211,7 @@ test("no JavaScript is needed to read a case or its evidence", async ({
   }
 });
 
-test("medcodex pins fictional clinical quote visibly beside distinct support-check and escalation panels without premature footnote reference", async ({
+test("medcodex pins fictional clinical quote visibly above distinct support-check and escalation panels without premature footnote reference", async ({
   browser,
   baseURL,
 }) => {
@@ -689,6 +689,18 @@ test("mobile work index fits first complete Solace AI card above fold and states
   await expect(
     page.getByRole("heading", { level: 2, name: "Earlier experiments" }),
   ).toHaveCount(0);
+  const earlierRepos = page.locator("section").filter({
+    has: page.getByRole("heading", {
+      level: 2,
+      name: "Earlier repositories",
+    }),
+  });
+  for (const name of ["OCR App", "Speech Emotion Classification"]) {
+    const repoLink = earlierRepos.getByRole("link", { name, exact: true });
+    await expect(repoLink).toBeVisible();
+    await expect(repoLink).toHaveAttribute("target", "_blank");
+    await expect(repoLink).toHaveAttribute("rel", "noopener noreferrer");
+  }
 });
 
 test("navigating to Skills or Contact from /work/ lands clear below mobile header", async ({
@@ -1705,6 +1717,8 @@ test("solace ai renders two-repository architecture map with honest AI/Chat scop
     await expect(mobileLayer).toBeVisible();
     await expect(mobileLayer).toContainText("Solace-AI-Mobile");
     await expect(mobileLayer).toContainText("React Native / TypeScript");
+    await expect(mobileLayer.locator(".arch-layer-sep")).toHaveCount(1);
+    await expect(mobileLayer.locator(".arch-layer-sep")).toBeVisible();
     for (const surface of [
       "Sign-in & onboarding",
       "Dashboard",
@@ -1758,6 +1772,23 @@ test("solace ai renders two-repository architecture map with honest AI/Chat scop
       });
       await expect(mobileLayer).toBeVisible();
       await expect(platformLayer).toBeVisible();
+      await expect(mobileLayer.locator(".arch-layer-sep")).toHaveCount(1);
+      await expect(mobileLayer.locator(".arch-layer-sep")).toBeHidden();
+      const titleSpanBox = await mobileLayer
+        .locator(".arch-layer-title > span")
+        .first()
+        .boundingBox();
+      const stackBox = await mobileLayer
+        .locator(".arch-layer-stack")
+        .boundingBox();
+      expect(titleSpanBox).not.toBeNull();
+      expect(stackBox).not.toBeNull();
+      expect(stackBox!.y).toBeGreaterThanOrEqual(
+        titleSpanBox!.y + titleSpanBox!.height - 1,
+      );
+      await expect(
+        mobileLayer.locator(".arch-layer-stack .sr-only"),
+      ).toHaveText("built with");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,

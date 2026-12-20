@@ -56,15 +56,16 @@ function WorkIndex() {
       <section className="work-group shell" aria-labelledby="experiments-title">
         <h2 id="experiments-title">Earlier repositories</h2>
         <div className="other-work">
-          <a className="text-link" href="https://github.com/Rayyan9477/ocr-app">
-            OCR App <IconExternalArrow />
-          </a>
-          <a
+          <CaseSourceLink
+            className="text-link"
+            href="https://github.com/Rayyan9477/ocr-app"
+            label="OCR App"
+          />
+          <CaseSourceLink
             className="text-link"
             href="https://github.com/Rayyan9477/speech_emotion_classification"
-          >
-            Speech Emotion Classification <IconExternalArrow />
-          </a>
+            label="Speech Emotion Classification"
+          />
         </div>
       </section>
     </>
@@ -157,6 +158,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
               <dd>
                 <ul
                   className="tags"
+                  role="list"
                   aria-label="Technology"
                   data-testid="case-stack-pills"
                 >
@@ -213,7 +215,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
           aria-labelledby="sources-heading"
         >
           <h2 id="sources-heading">Sources</h2>
-          <ul>
+          <ul role="list">
             {project.sources.map(([label, href]) => (
               <li key={href}>
                 <CaseSourceLink

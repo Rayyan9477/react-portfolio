@@ -24,7 +24,7 @@ const lineageStages: readonly LineageStage[] = [
     index: "03 · Grounded narrative",
     value: "5% of invoices were late",
     detail:
-      "Narrative references the deterministic figure while both source counts remain visible on screen.",
+      "Narrative references the deterministic figure while both source counts stay directly inspectable in this trace.",
   },
 ];
 
@@ -32,6 +32,7 @@ export default function PrismTrace() {
   return (
     <ol
       className="prism-lineage"
+      role="list"
       data-trace-layout="lineage"
       aria-label="Synthetic metric lineage"
     >

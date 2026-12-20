@@ -44,7 +44,7 @@ export const veridoc: WorkProject = {
   decision:
     "Give a reviewer a path from an extracted field to its source page and bounding box. The reviewer can then check the field in context before exporting it.",
   implementation:
-    "I built a PDF extraction pipeline and Source View architecture combining dual vision-language model reconciliation, validation checks, confidence signals, and structured exports, with a public status page distinguishing working development features from flag-gated and planned work.",
+    "I built a PDF extraction pipeline and Source View architecture using dual vision-language model reconciliation and structured exports, with validation checks, confidence signals, and flag-gated or planned capabilities tracked on the public implementation status page.",
   result:
     "The public specification defines the full field-to-source architecture; this synthetic invoice illustrates the provenance review interaction across three traced fields without claiming live extraction accuracy.",
   boundary:

@@ -24,7 +24,9 @@ export default function SolaceEvidence() {
         <h3 className="arch-layer-title" id="solace-layer-mobile">
           <span>Solace-AI-Mobile</span>{" "}
           <span className="arch-layer-stack">
-            <span aria-hidden="true">·</span>{" "}
+            <span className="arch-layer-sep" aria-hidden="true">
+              ·
+            </span>{" "}
             <span className="sr-only">built with</span> React Native /
             TypeScript
           </span>
@@ -35,7 +37,11 @@ export default function SolaceEvidence() {
             →
           </span>{" "}
           <span className="sr-only">navigates to</span>{" "}
-          <ul className="arch-surfaces" aria-label="Primary app surfaces">
+          <ul
+            className="arch-surfaces"
+            role="list"
+            aria-label="Primary app surfaces"
+          >
             {mobileSurfaces.map((surface) => (
               <li key={surface} data-surface={surface.toLowerCase()}>
                 {surface}
@@ -65,6 +71,7 @@ export default function SolaceEvidence() {
         </h3>
         <ul
           className="arch-boundaries"
+          role="list"
           aria-label="Documented platform boundaries"
         >
           {platformBoundaries.map((item) => (

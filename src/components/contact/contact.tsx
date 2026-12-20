@@ -360,7 +360,11 @@ export default function Contact() {
               )}
               <div className="email-draft-actions">
                 <button
-                  className="button small"
+                  className={
+                    state === "unconfirmed" && !draftFits
+                      ? "button primary"
+                      : "button small"
+                  }
                   type="button"
                   onClick={() => copyText(draftText)}
                 >
@@ -368,7 +372,11 @@ export default function Contact() {
                 </button>
                 <a
                   className={
-                    state === "unconfirmed" ? "button primary" : "text-link"
+                    state === "unconfirmed"
+                      ? draftFits
+                        ? "button primary"
+                        : "button"
+                      : "text-link"
                   }
                   href={draftHref}
                 >

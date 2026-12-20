@@ -6,7 +6,7 @@ export type NavSection =
 
 export type SiteHeaderProps = {
   mode: "home" | "work";
-  activeSection?: string;
+  activeSection?: NavSection | "";
   onNavigate?: (id: NavSection) => void;
 };
 

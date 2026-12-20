@@ -11,7 +11,7 @@
 ### Task 3 (`e40608b..34b7660`)
 - Created pure zero-JS `src/components/chrome/SiteHeader.tsx` (always renders `Work · Experience · Skills · Contact` + `Resume` with `<IconDownload />`; marks `Work` `aria-current="page"` on `/work/` and all eight `/work/<slug>/` routes; preserves SPA hash navigation with modified-click passthrough on `/`) and `src/components/chrome/SiteFooter.tsx` (`rayyan.ai | © 2026 Rayyan Ahmed | GitHub · LinkedIn · Contact`).
 - Created zero-JS `src/work/ProvenanceBadge.tsx` with three WCAG AA epistemic tokens (`published`: `#103229`/`#34d399`/`#d1fae5` ~12:1; `synthetic`: `#2e2414`/`#eab308`/`#fef08a` ~13:1; `illustrative`: `#1c2541`/`#93c5fd`/`#dbeafe` ~11:1).
-- Split monolithic `src/data/work.ts` cleanly into `src/data/projects/{types,solace-ai,auto-apply-ai,prism,medcodex,veridoc,usd-volatility-forecasting,qwen-image-lora,linkedin-mcp}.ts`, keeping `src/data/work.ts` as a thin canonical re-export (`workProjects`, `workGroups`, `getWorkProject`, `getAdjacentProjects`, `earlierRepositories`).
+- Split monolithic `src/data/work.ts` cleanly into `src/data/projects/{types,solace-ai,auto-apply-ai,prism,medcodex,veridoc,usd-volatility-forecasting,qwen-image-lora,linkedin-mcp}.ts`, keeping `src/data/work.ts` as a thin canonical re-export (`workGroups`, `workPath`, `workProjects`, and types `Evidence`, `ProjectStatus`, `ProvenanceType`, `Step`, `WorkProject`).
 - Fixed `/work/` mobile `390 × 844` first screen so the first card (`Solace AI`) fits completely above the fold, and promoted `Earlier repositories` into crisp structured metadata cards.
 - Preserved zero `<script>` tags on `/work/` and all 8 `/work/<slug>/` pages (`tests/build/site.test.mjs`).
 

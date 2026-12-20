@@ -6,7 +6,7 @@ import {
   IconInternalArrow,
 } from "./components/chrome/Icons";
 import SiteFooter from "./components/chrome/SiteFooter";
-import SiteHeader from "./components/chrome/SiteHeader";
+import SiteHeader, { type NavSection } from "./components/chrome/SiteHeader";
 import SkipLink from "./components/chrome/SkipLink";
 import Contact from "./components/contact/contact";
 import {
@@ -23,7 +23,7 @@ import { workGroups, workPath, workProjects } from "./data/work";
 import WorkCard from "./work/WorkCard";
 import "./work/work.css";
 
-const navigation = [
+const navigation: [NavSection, string][] = [
   ["portfolio", "Work"],
   ["professional-experience", "Experience"],
   ["skills", "Skills"],
@@ -43,9 +43,9 @@ const workGroupEntries = Object.entries(workGroups) as [
 ][];
 
 export default function App() {
-  const [active, setActive] = useState("");
-  const travelingTo = useRef("");
-  const startNavigation = useRef<((id: string) => void) | null>(null);
+  const [active, setActive] = useState<NavSection | "">("");
+  const travelingTo = useRef<NavSection | "">("");
+  const startNavigation = useRef<((id: NavSection | "") => void) | null>(null);
   useEffect(() => {
     // The browser can resolve the initial fragment before React mounts its target.
     if (window.scrollY === 0 && window.location.hash) {
@@ -55,9 +55,10 @@ export default function App() {
     let frame = 0;
     let poll = 0;
     let peak = 0;
-    let lastNavTarget = "";
+    let lastNavTarget: NavSection | "" = "";
     let lastNavScrollY = window.scrollY;
-    const isNavId = (id: string) => navigation.some(([navId]) => navId === id);
+    const findNavId = (id: string): NavSection | undefined =>
+      navigation.find(([navId]) => navId === id)?.[0];
     const lineFor = () => {
       const padding = Number.parseFloat(
         getComputedStyle(document.documentElement).scrollPaddingTop,
@@ -98,19 +99,21 @@ export default function App() {
       travelingTo.current = "";
       peak = 0;
       const sections = navigation
-        .map(([id]) => document.getElementById(id))
-        .filter((el): el is HTMLElement => !!el)
-        .filter((el) => el.getBoundingClientRect().top <= line);
-      const next = reachedBottom
+        .map(([id]) => ({ id, el: document.getElementById(id) }))
+        .filter((entry): entry is { id: NavSection; el: HTMLElement } =>
+          Boolean(entry.el),
+        )
+        .filter(({ el }) => el.getBoundingClientRect().top <= line);
+      const next: NavSection | "" = reachedBottom
         ? "contact"
         : (sections[sections.length - 1]?.id ?? "");
       setActive((current) => (current === next ? current : next));
     };
     const onFontsReady = () => {
       if (disposed) return;
-      const hashId = window.location.hash.slice(1);
-      const candidate =
-        travelingTo.current || (isNavId(hashId) ? hashId : lastNavTarget);
+      const hashId = findNavId(window.location.hash.slice(1));
+      const candidate: NavSection | "" =
+        travelingTo.current || hashId || lastNavTarget;
       if (candidate) {
         const target = document.getElementById(candidate);
         const top = target?.getBoundingClientRect().top;
@@ -146,7 +149,7 @@ export default function App() {
       window.cancelAnimationFrame(frame);
       frame = requestAnimationFrame(sync);
     };
-    const navigate = (id: string) => {
+    const navigate = (id: NavSection | "") => {
       travelingTo.current = id;
       lastNavTarget = id;
       lastNavScrollY = window.scrollY;
@@ -154,8 +157,7 @@ export default function App() {
     };
     startNavigation.current = navigate;
     const onHash = () => {
-      const id = window.location.hash.slice(1);
-      navigate(isNavId(id) ? id : "");
+      navigate(findNavId(window.location.hash.slice(1)) ?? "");
     };
     if (window.location.hash) onHash();
     else sync();
@@ -377,7 +379,7 @@ export default function App() {
               <article key={group.title}>
                 <h3>{group.title}</h3>
                 <p>{group.description}</p>
-                <ul className="tags">
+                <ul className="tags" role="list">
                   {group.items.map((skill) => (
                     <li key={skill}>{skill}</li>
                   ))}

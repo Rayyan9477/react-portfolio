@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { IconBaseProps } from "react-icons";
 import {
   FiArrowDown,
   FiArrowRight,
@@ -6,7 +6,7 @@ import {
   FiDownload,
 } from "react-icons/fi";
 
-type IconProps = Omit<ComponentProps<typeof FiDownload>, "aria-hidden">;
+type IconProps = Omit<IconBaseProps, "aria-hidden">;
 
 const iconStyle = { flexShrink: 0 } as const;
 

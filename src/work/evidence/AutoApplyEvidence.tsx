@@ -61,7 +61,7 @@ export default function AutoApplyEvidence() {
         </p>
       </div>
 
-      <ol className="run-sheet-steps">
+      <ol className="run-sheet-steps" role="list">
         {runSteps.map((step) => (
           <li
             className="run-sheet-step"

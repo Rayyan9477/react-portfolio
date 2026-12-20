@@ -877,6 +877,64 @@ test("contact error and timeout use first-person voice, framed callout, and time
   }
 });
 
+test("long-draft timeout promotes Copy draft to primary and keeps Open email app secondary", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "email-configured");
+  await page.clock.install();
+  const releaseResponse = Promise.withResolvers<void>();
+  await page.route("https://formspree.io/f/**", async (route) => {
+    await releaseResponse.promise;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/#contact");
+  await fillContact(page);
+  const longMessage = "é".repeat(2500);
+  await page.getByLabel("Message", { exact: true }).fill(longMessage);
+
+  const submit = page.locator('#contact button[type="submit"]');
+  try {
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#contact form")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await page.clock.runFor(15_100);
+
+    const warningCallout = page.locator(
+      '#contact .form-callout.form-callout-warning[data-status="unconfirmed"]',
+    );
+    await expect(warningCallout).toBeVisible();
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "I couldn’t confirm delivery.",
+    );
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "Copy the full draft below, then open your email app.",
+    );
+    await expect(submit).toHaveText("Try again");
+    await expect(submit).toHaveClass(/\bbutton\b/);
+    await expect(submit).not.toHaveClass(/\bprimary\b/);
+
+    const actions = warningCallout.locator(".email-draft-actions");
+    const copyDraftButton = actions.getByRole("button", { name: "Copy draft" });
+    const openEmailLink = actions.getByRole("link", { name: "Open email app" });
+    await expect(copyDraftButton).toHaveClass(/\bbutton\b/);
+    await expect(copyDraftButton).toHaveClass(/\bprimary\b/);
+    await expect(openEmailLink).toHaveClass(/\bbutton\b/);
+    await expect(openEmailLink).not.toHaveClass(/\bprimary\b/);
+    await expect(openEmailLink).toHaveAttribute(
+      "href",
+      /^mailto:rayyanahmed265@yahoo\.com\?subject=[^&]{1,100}$/,
+    );
+    await expect(warningCallout.getByLabel("Email draft text")).toHaveValue(
+      `Name: Portfolio reviewer\nEmail: reviewer@example.com\n\n${longMessage}`,
+    );
+  } finally {
+    releaseResponse.resolve();
+  }
+});
+
 test("mailto draft encodes special characters (&, ?, %, quotes, newlines) while Copy draft preserves raw text", async ({
   page,
 }, info) => {

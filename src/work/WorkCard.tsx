@@ -47,7 +47,7 @@ export default function WorkCard({
           </a>
         </Heading>
         <p>{project.description}</p>
-        <ul className="tags" aria-label="Technology">
+        <ul className="tags" role="list" aria-label="Technology">
           {project.stack.slice(0, 3).map((item) => (
             <li key={item}>{item}</li>
           ))}
