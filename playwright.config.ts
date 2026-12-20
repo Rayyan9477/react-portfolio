@@ -29,9 +29,7 @@ export default defineConfig({
       url: "http://127.0.0.1:4180",
       reuseExistingServer: false,
       env: {
-        VITE_EMAILJS_SERVICEID: "",
-        VITE_EMAILJS_TEMPLATEID: "",
-        VITE_EMAILJS_PUBLICKEY: "",
+        VITE_FORMSPREE_FORM_ID: " ",
       },
     },
     {
@@ -39,9 +37,7 @@ export default defineConfig({
       url: "http://127.0.0.1:4181",
       reuseExistingServer: false,
       env: {
-        VITE_EMAILJS_SERVICEID: "test-service",
-        VITE_EMAILJS_TEMPLATEID: "test-template",
-        VITE_EMAILJS_PUBLICKEY: "test-public",
+        VITE_FORMSPREE_FORM_ID: " testformid ",
       },
     },
   ],

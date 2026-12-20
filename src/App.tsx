@@ -1,154 +1,244 @@
-import { useEffect, useState } from "react";
-import {
-  FiArrowDown,
-  FiArrowUpRight,
-  FiGithub,
-  FiLinkedin,
-  FiMail,
-} from "react-icons/fi";
+import { useEffect, useRef, useState } from "react";
 import portrait from "./assets/my-logo.webp";
+import {
+  IconAnchorDown,
+  IconDownload,
+  IconInternalArrow,
+} from "./components/chrome/Icons";
+import SiteFooter from "./components/chrome/SiteFooter";
+import SiteHeader, { type NavSection } from "./components/chrome/SiteHeader";
+import SkipLink from "./components/chrome/SkipLink";
 import Contact from "./components/contact/contact";
-import { Category, profile, projects, roles, skills } from "./data/profile";
+import {
+  currentRole,
+  education,
+  medCodexEfficiency,
+  profile,
+  recognition,
+  roles,
+  skills,
+} from "./data/profile";
 
-const navigation = [
+import { workGroups, workPath, workProjects } from "./data/work";
+import WorkCard from "./work/WorkCard";
+import "./work/work.css";
+
+const navigation: [NavSection, string][] = [
   ["portfolio", "Work"],
   ["professional-experience", "Experience"],
-  ["experience", "Skills"],
+  ["skills", "Skills"],
   ["contact", "Contact"],
 ];
 
+const featuredSlugs = new Set([
+  "solace-ai",
+  "auto-apply-ai",
+  "prism",
+  "medcodex",
+]);
+
+const workGroupEntries = Object.entries(workGroups) as [
+  keyof typeof workGroups,
+  string,
+][];
+
 export default function App() {
-  const [filter, setFilter] = useState<Category>("all");
-  const [active, setActive] = useState("");
+  const [active, setActive] = useState<NavSection | "">("");
+  const travelingTo = useRef<NavSection | "">("");
+  const startNavigation = useRef<((id: NavSection | "") => void) | null>(null);
   useEffect(() => {
-    const update = () => {
-      const sections = navigation
-        .map(([id]) => document.getElementById(id))
-        .filter((el): el is HTMLElement => !!el)
-        .filter((el) => el.getBoundingClientRect().top <= 160);
-      setActive(sections[sections.length - 1]?.id ?? "");
+    // The browser can resolve the initial fragment before React mounts its target.
+    if (window.scrollY === 0 && window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    }
+    let disposed = false;
+    let frame = 0;
+    let poll = 0;
+    let peak = 0;
+    let lastNavTarget: NavSection | "" = "";
+    let lastNavScrollY = window.scrollY;
+    const findNavId = (id: string): NavSection | undefined =>
+      navigation.find(([navId]) => navId === id)?.[0];
+    const lineFor = () => {
+      const padding = Number.parseFloat(
+        getComputedStyle(document.documentElement).scrollPaddingTop,
+      );
+      // Add hysteresis beyond scroll-padding-top so web-font swaps (~27px)
+      // do not knock a navigated section back to the previous link.
+      return Math.max(160, (Number.isFinite(padding) ? padding : 0) + 36);
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    const sync = () => {
+      const line = lineFor();
+      const requested = travelingTo.current;
+      const target = requested ? document.getElementById(requested) : null;
+      const top = target?.getBoundingClientRect().top;
+      const reachedBottom =
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 2;
+      if (window.scrollY > peak) peak = window.scrollY;
+      const returnedHome = peak > 80 && window.scrollY < 8;
+      // Hold the clicked section while its top is still below the spy line.
+      // The heading can already be on screen during a slow jump.
+      if (
+        target &&
+        top !== undefined &&
+        top > line &&
+        !returnedHome &&
+        !reachedBottom
+      ) {
+        setActive((current) => (current === requested ? current : requested));
+        return;
+      }
+      if (requested && target && top !== undefined && top <= line) {
+        lastNavTarget = requested;
+        lastNavScrollY = window.scrollY;
+      } else if (Math.abs(window.scrollY - lastNavScrollY) > 64) {
+        lastNavTarget = "";
+      }
+      travelingTo.current = "";
+      peak = 0;
+      const sections = navigation
+        .map(([id]) => ({ id, el: document.getElementById(id) }))
+        .filter((entry): entry is { id: NavSection; el: HTMLElement } =>
+          Boolean(entry.el),
+        )
+        .filter(({ el }) => el.getBoundingClientRect().top <= line);
+      const next: NavSection | "" = reachedBottom
+        ? "contact"
+        : (sections[sections.length - 1]?.id ?? "");
+      setActive((current) => (current === next ? current : next));
+    };
+    const onFontsReady = () => {
+      if (disposed) return;
+      const hashId = findNavId(window.location.hash.slice(1));
+      const candidate: NavSection | "" =
+        travelingTo.current || hashId || lastNavTarget;
+      if (candidate) {
+        const target = document.getElementById(candidate);
+        const top = target?.getBoundingClientRect().top;
+        const line = lineFor();
+        if (
+          target &&
+          top !== undefined &&
+          top > line &&
+          top <= line + 96 &&
+          (travelingTo.current === candidate ||
+            ((lastNavTarget === candidate || hashId === candidate) &&
+              Math.abs(window.scrollY - lastNavScrollY) < 8))
+        ) {
+          setActive((current) => (current === candidate ? current : candidate));
+          return;
+        }
+      }
+      sync();
+    };
+    const kick = () => {
+      window.clearInterval(poll);
+      peak = window.scrollY;
+      let ticks = 0;
+      sync();
+      poll = window.setInterval(() => {
+        ticks += 1;
+        if (ticks >= 50) travelingTo.current = "";
+        sync();
+        if (!travelingTo.current) window.clearInterval(poll);
+      }, 100);
+    };
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(sync);
+    };
+    const navigate = (id: NavSection | "") => {
+      travelingTo.current = id;
+      lastNavTarget = id;
+      lastNavScrollY = window.scrollY;
+      kick();
+    };
+    startNavigation.current = navigate;
+    const onHash = () => {
+      navigate(findNavId(window.location.hash.slice(1)) ?? "");
+    };
+    if (window.location.hash) onHash();
+    else sync();
+    document.fonts?.ready.then(onFontsReady);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      disposed = true;
+      startNavigation.current = null;
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(poll);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onHash);
+    };
   }, []);
   return (
     <>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="wordmark" href="#home" aria-label="Rayyan Ahmed home">
-            rayyan<span>.ai</span>
-          </a>
-          <nav aria-label="Main navigation">
-            {navigation.map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                aria-current={active === id ? "location" : undefined}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <a
-            className="button small header-resume"
-            href={profile.resume}
-            download
-          >
-            Resume <FiArrowDown aria-hidden="true" />
-          </a>
-        </div>
-      </header>
+      <SkipLink />
+      <SiteHeader
+        mode="home"
+        activeSection={active}
+        onNavigate={(id) => startNavigation.current?.(id)}
+      />
       <main id="main" tabIndex={-1}>
         <section id="home" className="hero shell" aria-labelledby="hero-name">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="status-dot" />
-              {profile.title}
-            </p>
-            <h1 id="hero-name">Rayyan Ahmed</h1>
+            <div className="hero-identity">
+              <p className="eyebrow">{profile.title}</p>
+              <h1 id="hero-name">{profile.name}</h1>
+            </div>
             <p className="hero-statement">
-              AI systems built for
-              <br />
-              <span>real-world work.</span>
+              I build AI for <span>work that needs checking.</span>
             </p>
+            <p className="hero-focus">LangGraph, RAG, and evaluation</p>
             <p className="hero-description">
-              I turn operational problems into end-to-end agentic AI solutions —
-              connecting models, data, and tools with evaluation, guardrails,
-              and human review.
+              I connect models to records, tools, and review workflows. My
+              projects span medical coding, financial analytics, document
+              intelligence, and browser automation.
             </p>
             <div className="hero-actions">
               <a className="button primary" href="#portfolio">
-                Explore my work <FiArrowDown aria-hidden="true" />
+                Explore my work <IconAnchorDown />
               </a>
               <a className="button" href="#contact">
-                Let’s talk <FiArrowUpRight aria-hidden="true" />
+                Let’s talk <IconInternalArrow />
               </a>
             </div>
             <p className="location">
-              {profile.location}
-              <span>AI Engineer at Nobility RCM</span>
+              <span>{profile.location}</span>
+              <strong>
+                {currentRole.title} at {currentRole.company}
+              </strong>
             </p>
           </div>
           <div className="hero-portrait">
             <div className="portrait-frame">
-              <img src={portrait} alt="Rayyan Ahmed" width="600" height="600" />
-            </div>
-            <div className="portrait-caption">
-              <span>Engineering with context.</span>
-              <span>Building with care.</span>
+              <img src={portrait} alt={profile.name} width="600" height="600" />
             </div>
           </div>
           <div className="hero-proof">
-            <div>
-              <strong>2+ years</strong>
-              <span>Turning operational problems into AI solutions</span>
+            <div className="hero-proof-item">
+              <strong>{profile.experience}</strong>
+              <span>Engineering and applied AI experience</span>
             </div>
-            <div>
-              <strong>~40%</strong>
-              <span>Medical-coding workflow efficiency improvement</span>
-            </div>
-            <div>
-              <strong>Third prize</strong>
-              <span>Qwen-Image LoRA Training Competition</span>
-            </div>
-          </div>
-        </section>
-        <section
-          id="about"
-          className="section shell about"
-          aria-labelledby="about-title"
-        >
-          <div>
-            <p className="eyebrow">01 / Approach</p>
-            <h2 id="about-title">
-              Beyond the model.
-              <br />
-              The whole system.
-            </h2>
-          </div>
-          <div className="about-copy">
-            <p>
-              I’m a Generative AI Engineer with 2+ years of experience
-              translating business requirements into working systems. My work
-              spans healthcare, mental health, revenue cycle management, medical
-              coding, financial analytics, document intelligence, and browser
-              automation.
-            </p>
-            <p>
-              I design retrieval and data flows, orchestrate agents and tools,
-              integrate cloud and local models, and implement the APIs,
-              evaluation, and human review that make a workflow useful and
-              auditable.
-            </p>
-            <p className="principles">
-              Communication. Ownership. Execution.
-              <br />
-              Collaboration, prioritization, and adaptability.
-            </p>
+            <a
+              className="hero-proof-item hero-proof-link"
+              href={workPath("medcodex")}
+            >
+              <strong>~{medCodexEfficiency}</strong>
+              <span>
+                Medical-coding workflow efficiency gain at Nobility RCM (private
+                baseline)
+              </span>
+            </a>
+            <a
+              className="hero-proof-item hero-proof-link"
+              href={workPath("qwen-image-lora")}
+            >
+              <strong>{recognition.place}</strong>
+              <span>{recognition.title}</span>
+            </a>
           </div>
         </section>
         <section
@@ -158,101 +248,46 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">02 / Selected systems</p>
               <h2 id="work-title">Selected work</h2>
+              <p className="work-section-intro">
+                Mental wellbeing, job search, financial analytics, document
+                intelligence, and model training.
+              </p>
             </div>
-            <p>
-              Real operational problems.
-              <br />
-              Thoughtful engineering behind each one.
-            </p>
+            <a className="text-link" href="/work/">
+              Browse all eight projects <IconInternalArrow />
+            </a>
           </div>
-          <div className="filters" role="group" aria-label="Filter projects">
-            {(
-              [
-                ["all", "All work"],
-                ["healthcare", "Healthcare"],
-                ["finance", "Finance"],
-                ["automation", "Automation"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
+          {workGroupEntries.map(([id, label]) => (
+            <div className="work-home-group" data-group={id} key={id}>
+              <h3 className="work-home-group-title">{label}</h3>
+              <div className="work-home-grid">
+                {workProjects
+                  .filter((project) => project.group === id)
+                  .map((project) => (
+                    <WorkCard
+                      key={project.slug}
+                      project={project}
+                      featured={featuredSlugs.has(project.slug)}
+                      headingTag="h4"
+                    />
+                  ))}
+              </div>
+            </div>
+          ))}
+        </section>
+        <section
+          id="about"
+          className="section shell about"
+          aria-labelledby="about-title"
+        >
+          <div>
+            <h2 id="about-title">How I work</h2>
+          </div>
+          <div className="about-copy">
+            {profile.about.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
             ))}
-          </div>
-          <p className="sr-only" aria-live="polite">
-            {
-              projects.filter((p) => filter === "all" || p.category === filter)
-                .length
-            }{" "}
-            projects shown
-          </p>
-          <div className="projects">
-            {projects
-              .filter((p) => filter === "all" || p.category === filter)
-              .map((project) => (
-                <article
-                  className="project"
-                  key={project.id}
-                  data-project={project.id}
-                >
-                  <div className="project-intro">
-                    <p className="eyebrow">{project.domain}</p>
-                    <h3>{project.name}</h3>
-                    <p className="project-headline">{project.headline}</p>
-                    <ul
-                      className="tags"
-                      aria-label={`${project.name} technologies`}
-                    >
-                      {project.tags.map((tag) => (
-                        <li key={tag}>{tag}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="project-body">
-                    <p>{project.summary}</p>
-                    <p className="outcome">{project.outcome}</p>
-                    <details>
-                      <summary>
-                        Read {project.name} case study{" "}
-                        <FiArrowDown aria-hidden="true" />
-                      </summary>
-                      <div className="case-study">
-                        <h4>The problem</h4>
-                        <p>{project.problem}</p>
-                        <h4>What I built</h4>
-                        <p>{project.architecture}</p>
-                        <h4>Reliability & human review</h4>
-                        <p>{project.safeguards}</p>
-                        {!project.github && (
-                          <p className="private-note">
-                            Private enterprise work. This overview shares the
-                            approach described in my resume; source code and
-                            internal data are not public.
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                    {project.github && (
-                      <a
-                        className="text-link"
-                        href={project.github}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Explore source code{" "}
-                        <FiArrowUpRight aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
           </div>
         </section>
         <section
@@ -262,16 +297,21 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">03 / Career</p>
-              <h2 id="career-title">Experience, in practice.</h2>
+              <h2 id="career-title">Experience, in practice</h2>
             </div>
             <a className="text-link" href={profile.resume} download>
-              Download full resume <FiArrowDown aria-hidden="true" />
+              Download full Resume <IconDownload />
             </a>
           </div>
           <div className="timeline">
             {roles.map((role) => (
-              <article className="role" key={role.company}>
+              <article
+                className="role"
+                key={role.company}
+                data-current={
+                  role.company === currentRole.company ? true : undefined
+                }
+              >
                 <div className="role-meta">
                   <p>{role.date}</p>
                   <span>{role.location}</span>
@@ -284,49 +324,62 @@ export default function App() {
                       <li key={bullet}>{bullet}</li>
                     ))}
                   </ul>
+                  {role.company === currentRole.company && (
+                    <p className="role-links">
+                      <span>Case studies:</span>
+                      <a className="text-link" href={workPath("prism")}>
+                        Prism <IconInternalArrow />
+                      </a>
+                      <a className="text-link" href={workPath("medcodex")}>
+                        MedCodex <IconInternalArrow />
+                      </a>
+                    </p>
+                  )}
                 </div>
               </article>
             ))}
           </div>
           <div className="recognition">
-            <article>
+            <article className="recognition-card-linked">
               <p className="eyebrow">Recognition</p>
-              <h3>Third Prize — Qwen-Image LoRA Training Competition</h3>
-              <p>
-                1.7 GB LoRA · 12,000+ images · 40 categories · single-GPU
-                training.
-              </p>
+              <h3>
+                <a href={workPath("qwen-image-lora")}>
+                  {recognition.place} — {recognition.title}{" "}
+                  <IconInternalArrow />
+                </a>
+              </h3>
+              <p>{recognition.details}</p>
             </article>
             <article>
               <p className="eyebrow">Education</p>
-              <h3>BS Software Engineering</h3>
-              <p>FAST NUCES Islamabad</p>
-              <p>Aug 2022 — Jun 2026 · Islamabad, Pakistan</p>
+              <h3>{education.degree}</h3>
+              <p>{education.school}</p>
+              <p>
+                {education.date} · {education.location}
+              </p>
             </article>
           </div>
         </section>
+        <div id="experience" aria-hidden="true" />
         <section
-          id="experience"
+          id="skills"
           className="section shell"
           aria-labelledby="skills-title"
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">04 / Toolkit</p>
-              <h2 id="skills-title">From orchestration to operations.</h2>
+              <h2 id="skills-title">From orchestration to operations</h2>
+              <p className="work-section-intro">
+                The tools behind the work, organized by what they enable.
+              </p>
             </div>
-            <p>
-              The tools behind the work,
-              <br />
-              organized by what they enable.
-            </p>
           </div>
           <div className="skills-grid">
             {skills.map((group) => (
               <article key={group.title}>
                 <h3>{group.title}</h3>
                 <p>{group.description}</p>
-                <ul className="tags">
+                <ul className="tags" role="list">
                   {group.items.map((skill) => (
                     <li key={skill}>{skill}</li>
                   ))}
@@ -337,33 +390,7 @@ export default function App() {
         </section>
         <Contact />
       </main>
-      <footer className="shell site-footer">
-        <a className="wordmark" href="#home">
-          rayyan<span>.ai</span>
-        </a>
-        <p>© {new Date().getFullYear()} Rayyan Ahmed</p>
-        <div className="socials">
-          <a
-            href={profile.github}
-            aria-label="GitHub"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FiGithub />
-          </a>
-          <a
-            href={profile.linkedin}
-            aria-label="LinkedIn"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FiLinkedin />
-          </a>
-          <a href={`mailto:${profile.email}`} aria-label="Email Rayyan">
-            <FiMail />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter mode="home" />
     </>
   );
 }

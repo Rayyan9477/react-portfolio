@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/resume.pdf",
+      "destination": "/Rayyan_Ahmed_AI_Engineer_Resume.pdf",
+      "permanent": true
+    }
+  ]
+}
