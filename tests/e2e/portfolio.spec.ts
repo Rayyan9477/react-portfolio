@@ -305,7 +305,7 @@ test("a stalled submission restores the draft without sending again", async ({
     await expect(submit).toBeDisabled();
     await page.clock.runFor(15_100);
     await expect(page.getByRole("alert")).toContainText(
-      "We couldn’t confirm delivery",
+      "I couldn’t confirm delivery",
     );
     await expect(submit).toBeEnabled();
     await expect(submit).toBeFocused();
@@ -552,4 +552,321 @@ test("skip link stays hidden when scrolled on mobile and reveals only on keyboar
   expect(tabBox!.y).toBeLessThanOrEqual(60);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("contact ready state shows required marks, GitHub link, non-contradictory note, and non-external submit icon", async ({
+  page,
+}, info) => {
+  await page.goto("/#contact");
+  for (const [id, label] of [
+    ["full-name", "Full name"],
+    ["email", "Email address"],
+    ["message", "Message"],
+  ] as const) {
+    const mark = page.locator(
+      `.field-label:has(label[for="${id}"]) .required-mark`,
+    );
+    await expect(mark).toHaveText("*");
+    await expect(mark).toHaveAttribute("aria-hidden", "true");
+    const field = page.getByLabel(label, { exact: true });
+    await expect(field).toBeVisible();
+    await expect(field).toHaveAttribute("required", "");
+  }
+
+  const emailLink = page.locator(
+    '#contact a[href="mailto:rayyanahmed265@yahoo.com"]',
+  );
+  await expect(
+    emailLink.locator('svg line[x1="7"][y1="17"][x2="17"][y2="7"]'),
+  ).toHaveCount(1);
+
+  const contactLinks = page.locator("#contact .contact-links");
+  const linkedinLink = contactLinks.getByRole("link", {
+    name: "Connect on LinkedIn",
+  });
+  const githubLink = contactLinks.getByRole("link", {
+    name: /View GitHub|GitHub/,
+  });
+  await expect(linkedinLink).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/rayyan-ahmed9477/",
+  );
+  await expect(linkedinLink).toHaveAttribute("target", "_blank");
+  await expect(linkedinLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(
+    linkedinLink.locator('svg line[x1="7"][y1="17"][x2="17"][y2="7"]'),
+  ).toHaveCount(1);
+  await expect(githubLink).toHaveAttribute(
+    "href",
+    "https://github.com/Rayyan9477",
+  );
+  await expect(githubLink).toHaveAttribute("target", "_blank");
+  await expect(githubLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(
+    githubLink.locator('svg line[x1="7"][y1="17"][x2="17"][y2="7"]'),
+  ).toHaveCount(1);
+
+  const copyButton = page.getByRole("button", { name: "Copy email" });
+  const emailBox = await emailLink.boundingBox();
+  const copyBox = await copyButton.boundingBox();
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  expect(emailBox).not.toBeNull();
+  expect(copyBox).not.toBeNull();
+  expect(emailBox!.x + emailBox!.width).toBeLessThanOrEqual(viewportWidth - 20);
+  expect(copyBox!.x + copyBox!.width).toBeLessThanOrEqual(viewportWidth - 20);
+  const overlaps =
+    emailBox!.x < copyBox!.x + copyBox!.width &&
+    emailBox!.x + emailBox!.width > copyBox!.x &&
+    emailBox!.y < copyBox!.y + copyBox!.height &&
+    emailBox!.y + emailBox!.height > copyBox!.y;
+  expect(overlaps).toBe(false);
+
+  const note = page.locator("#contact-note");
+  if (info.project.name === "email-configured") {
+    await expect(note).toHaveText(
+      "Messages are sent via Formspree. Please avoid sharing sensitive information.",
+    );
+  } else {
+    await expect(note).toContainText(
+      "Prepare a draft to copy or open in your email app.",
+    );
+  }
+
+  const submit = page.locator('#contact button[type="submit"]');
+  await expect(
+    submit.locator('svg line[x1="5"][y1="12"][x2="19"][y2="12"]'),
+  ).toHaveCount(1);
+  await expect(
+    submit.locator('svg line[x1="7"][y1="17"][x2="17"][y2="7"]'),
+  ).toHaveCount(0);
+  await expect(page.locator("#contact .form-callout")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveCount(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("contact sending state hides submit icon, removes duplicate visible text, sets aria-busy, and keeps focus", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "email-configured");
+  const releaseResponse = Promise.withResolvers<void>();
+  await page.route("https://formspree.io/f/**", async (route) => {
+    await releaseResponse.promise;
+    await route.fulfill({ status: 200, json: { ok: true } });
+  });
+  await page.goto("/#contact");
+  await fillContact(page);
+  const form = page.locator("#contact form");
+  const submit = page.locator('#contact button[type="submit"]');
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  try {
+    await expect(submit).toHaveText("Sending…");
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    await expect(submit.locator("svg")).toHaveCount(0);
+    await expect(submit).toHaveAttribute("aria-disabled", "true");
+    await expect(submit).toBeFocused();
+
+    for (const selector of ["#full-name", "#email", "#message"]) {
+      const field = page.locator(selector);
+      await expect(field).toHaveAttribute("readonly", "");
+      await expect(field).toHaveCSS("opacity", "0.65");
+      await expect(field).toHaveCSS("cursor", "wait");
+    }
+
+    const status = page.getByRole("status");
+    await expect(status).toHaveCount(1);
+    await expect(status).toHaveText("Sending your message…");
+    const srWrapper = page
+      .locator("#contact .sr-only")
+      .filter({ has: status })
+      .first();
+    await expect(srWrapper).toHaveCSS("overflow", "hidden");
+    await expect(srWrapper).toHaveCSS("clip", "rect(0px, 0px, 0px, 0px)");
+    const srBox = await srWrapper.boundingBox();
+    expect(srBox).not.toBeNull();
+    expect(srBox!.width).toBeLessThanOrEqual(1);
+    expect(srBox!.height).toBeLessThanOrEqual(1);
+    await expect(
+      page.locator("#contact form").getByText("Sending your message…"),
+    ).toHaveCount(1);
+  } finally {
+    releaseResponse.resolve();
+  }
+  await expect(page.getByRole("status")).toContainText("Message sent");
+});
+
+test("contact success state renders framed confirmation callout distinct from idle", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "email-configured");
+  await page.route("https://formspree.io/f/**", (route) =>
+    route.fulfill({ status: 200, json: { ok: true } }),
+  );
+  await page.goto("/#contact");
+  await expect(page.locator("#contact .form-callout")).toHaveCount(0);
+  await fillContact(page);
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  const callout = page.locator(
+    '#contact .form-callout.form-callout-success[data-status="success"]',
+  );
+  await expect(callout).toBeVisible();
+  await expect(callout.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await expect(callout).toHaveCSS("border-top-color", "rgb(52, 211, 153)");
+  await expect(callout).toHaveCSS("background-color", "rgb(16, 42, 34)");
+  await expect(callout).toHaveCSS("color", "rgb(209, 250, 229)");
+  await expect(callout.getByRole("status")).toHaveText(
+    "Message sent. Thank you for reaching out.",
+  );
+  await expect(page.getByRole("status")).toHaveCount(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByLabel("Full name")).toHaveValue("");
+});
+
+test("contact error and timeout use first-person voice, framed callout, and timeout promotes email draft to primary", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "email-configured");
+  await page.clock.install();
+  let stall = false;
+  const releaseResponse = Promise.withResolvers<void>();
+  await page.route("https://formspree.io/f/**", async (route) => {
+    if (stall) {
+      await releaseResponse.promise;
+      await route.fulfill({ json: { ok: true } });
+      return;
+    }
+    await route.fulfill({ status: 500, json: { error: "Unavailable" } });
+  });
+  await page.goto("/#contact");
+  await fillContact(page);
+
+  const submit = page.locator('#contact button[type="submit"]');
+  await submit.click();
+
+  const errorCallout = page.locator(
+    '#contact .form-callout.form-callout-error[data-status="error"]',
+  );
+  await expect(errorCallout).toBeVisible();
+  await expect(
+    errorCallout.locator('.form-callout-header svg[aria-hidden="true"]'),
+  ).toHaveCount(1);
+  await expect(errorCallout).toHaveCSS(
+    "border-top-color",
+    "rgb(248, 113, 113)",
+  );
+  await expect(errorCallout).toHaveCSS("background-color", "rgb(41, 21, 24)");
+  await expect(errorCallout.getByRole("alert")).toContainText(
+    "Your message could not be sent.",
+  );
+  await expect(errorCallout.getByRole("alert")).toContainText(
+    "Your text has been kept. You can use the email draft below.",
+  );
+  await expect(submit).toHaveText("Try again");
+  await expect(submit).toHaveClass(/\bprimary\b/);
+  const errorActions = errorCallout.locator(".email-draft-actions");
+  await expect(
+    errorActions.getByRole("button", { name: "Copy draft" }),
+  ).toBeVisible();
+  const errorOpenLink = errorActions.getByRole("link", {
+    name: "Open email draft",
+  });
+  await expect(errorOpenLink).toBeVisible();
+  await expect(errorOpenLink).not.toHaveClass(/\bprimary\b/);
+  await expect(page.getByRole("alert")).toHaveCount(1);
+  await expect(page.getByRole("status")).toHaveCount(1);
+
+  stall = true;
+  try {
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(15_100);
+
+    const warningCallout = page.locator(
+      '#contact .form-callout.form-callout-warning[data-status="unconfirmed"]',
+    );
+    await expect(warningCallout).toBeVisible();
+    await expect(
+      warningCallout.locator('.form-callout-header svg[aria-hidden="true"]'),
+    ).toHaveCount(1);
+    await expect(warningCallout).toHaveCSS(
+      "border-top-color",
+      "rgb(234, 179, 8)",
+    );
+    await expect(warningCallout).toHaveCSS(
+      "background-color",
+      "rgb(41, 33, 18)",
+    );
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "I couldn’t confirm delivery.",
+    );
+    await expect(warningCallout.getByRole("alert")).toContainText(
+      "Your text has been kept. You can use the email draft below.",
+    );
+    await expect(submit).toHaveText("Try again");
+    await expect(submit).toHaveClass(/\bbutton\b/);
+    await expect(submit).not.toHaveClass(/\bprimary\b/);
+    const timeoutActions = warningCallout.locator(".email-draft-actions");
+    await expect(
+      timeoutActions.getByRole("button", { name: "Copy draft" }),
+    ).toBeVisible();
+    const timeoutOpenLink = timeoutActions.getByRole("link", {
+      name: "Open email draft",
+    });
+    await expect(timeoutOpenLink).toHaveClass(/\bbutton\b/);
+    await expect(timeoutOpenLink).toHaveClass(/\bprimary\b/);
+    await expect(page.getByRole("alert")).toHaveCount(1);
+    await expect(page.getByRole("status")).toHaveCount(1);
+  } finally {
+    releaseResponse.resolve();
+  }
+});
+
+test("mailto draft encodes special characters (&, ?, %, quotes, newlines) while Copy draft preserves raw text", async ({
+  page,
+}, info) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (info.project.name === "email-configured") {
+    await page.route("https://formspree.io/f/**", (route) =>
+      route.fulfill({ status: 500, body: "Unavailable" }),
+    );
+  }
+  await page.goto("/#contact");
+  const fullName = `O'Brien & "Co"`;
+  const email = "test+tag@example.com";
+  const message = `Budget: 50% & rising? "Yes" — line 1\nLine 2 & Q=1?`;
+  const expectedRaw = `Name: ${fullName}\nEmail: ${email}\n\n${message}`;
+
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Message", { exact: true }).fill(message);
+  await page
+    .getByRole("button", { name: /Send message|Prepare email draft/ })
+    .click();
+
+  const draftLink = page.getByRole("link", { name: "Open email draft" });
+  await expect(draftLink).toBeVisible();
+  const href = await draftLink.getAttribute("href");
+  expect(href).not.toBeNull();
+  const query = href!.split("?")[1];
+  expect(query.split("&")).toHaveLength(2);
+  expect(query).toContain("%26");
+  expect(query).toContain("%3F");
+  expect(query).toContain("%25");
+  expect(query).toContain("%22");
+  expect(query).toContain("%0D%0A");
+  expect(query).toContain("%20");
+  expect(new URL(href!).searchParams.get("body")).toBe(
+    expectedRaw.replaceAll("\n", "\r\n"),
+  );
+
+  await page.getByRole("button", { name: "Copy draft" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"),
+      ),
+    )
+    .toBe(expectedRaw);
 });

@@ -1,11 +1,33 @@
 import { type ChangeEvent, type FormEvent, useRef, useState } from "react";
-import { FiArrowUpRight } from "react-icons/fi";
+import {
+  FiAlertCircle,
+  FiAlertTriangle,
+  FiCheckCircle,
+  FiMail,
+} from "react-icons/fi";
+import { IconExternalArrow, IconInternalArrow } from "../chrome/Icons";
 import { profile } from "../../data/profile";
 
 // Keep the encoded URI short for mail handlers with tighter length limits.
 const maxDraftUrlLength = 1800;
 const submissionTimeoutMs = 15_000;
-const emailApp = `mailto:${profile.email}?subject=Portfolio%20inquiry`;
+
+export function buildMailtoDraft(
+  fields: { fullName: string; email: string; message: string },
+  toEmail: string,
+  maxLength = maxDraftUrlLength,
+): { draftText: string; href: string; fits: boolean } {
+  const draftText = `Name: ${fields.fullName.trim()}\nEmail: ${fields.email.trim()}\n\n${fields.message.trim()}`;
+  const base = `mailto:${toEmail}?subject=Portfolio%20inquiry`;
+  const encodedBody = new URLSearchParams({
+    body: draftText.replaceAll("\n", "\r\n"),
+  })
+    .toString()
+    .replaceAll("+", "%20");
+  const fullHref = `${base}&${encodedBody}`;
+  const fits = fullHref.length <= maxLength;
+  return { draftText, href: fits ? fullHref : base, fits };
+}
 
 export default function Contact() {
   const [fields, setFields] = useState({
@@ -23,16 +45,42 @@ export default function Contact() {
   } | null>(null);
   const formId = import.meta.env.VITE_FORMSPREE_FORM_ID?.trim() ?? "";
   const configured = /^[a-z0-9]+$/i.test(formId);
-  const draftText = `Name: ${fields.fullName.trim()}\nEmail: ${fields.email.trim()}\n\n${fields.message.trim()}`;
-  const encodedBody = new URLSearchParams({
-    body: draftText.replaceAll("\n", "\r\n"),
-  })
-    .toString()
-    .replaceAll("+", "%20");
-  const draft = `${emailApp}&${encodedBody}`;
-  const draftFits = draft.length <= maxDraftUrlLength;
+  const {
+    draftText,
+    href: draftHref,
+    fits: draftFits,
+  } = buildMailtoDraft(fields, profile.email);
   const deliveryIssue = state === "error" || state === "unconfirmed";
   const showDraft = state === "draft" || deliveryIssue;
+  const visibleStatus = state === "success" || state === "draft";
+  const calloutVariant =
+    state === "success"
+      ? "success"
+      : state === "draft"
+        ? "draft"
+        : state === "error"
+          ? "error"
+          : state === "unconfirmed"
+            ? "warning"
+            : null;
+  const submitLabel =
+    state === "sending"
+      ? "Sending…"
+      : deliveryIssue
+        ? "Try again"
+        : configured
+          ? "Send message"
+          : "Prepare email draft";
+  const statusText =
+    state === "success"
+      ? "Message sent. Thank you for reaching out."
+      : state === "draft"
+        ? draftFits
+          ? "Your message is ready to copy or open in your email app."
+          : "Your message is ready. Copy the full draft below, then open your email app."
+        : state === "sending"
+          ? "Sending your message…"
+          : "";
   const copiedAddress = copied?.text === profile.email;
   const clipboardTarget = copiedAddress ? "email address" : "email draft";
   const announceCopy =
@@ -130,7 +178,7 @@ export default function Contact() {
         </p>
         <div className="contact-actions">
           <a className="contact-email" href={`mailto:${profile.email}`}>
-            {profile.email} <FiArrowUpRight aria-hidden="true" />
+            {profile.email} <IconExternalArrow />
           </a>
           <button
             className="button small"
@@ -140,22 +188,38 @@ export default function Contact() {
             {copyLabel(profile.email, "Copy email")}
           </button>
         </div>
-        <a
-          className="text-link"
-          href={profile.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Connect on LinkedIn <FiArrowUpRight aria-hidden="true" />
-        </a>
+        <div className="contact-links">
+          <a
+            className="text-link"
+            href={profile.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Connect on LinkedIn <IconExternalArrow />
+          </a>
+          <a
+            className="text-link"
+            href={profile.github}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View GitHub <IconExternalArrow />
+          </a>
+        </div>
       </div>
       <form
         onSubmit={submit}
         aria-label="Contact Rayyan"
         aria-describedby="contact-note"
+        aria-busy={state === "sending" || undefined}
       >
         <div>
-          <label htmlFor="full-name">Full name</label>
+          <div className="field-label">
+            <label htmlFor="full-name">Full name</label>
+            <span className="required-mark" aria-hidden="true">
+              *
+            </span>
+          </div>
           <input
             id="full-name"
             name="fullName"
@@ -168,7 +232,12 @@ export default function Contact() {
           />
         </div>
         <div>
-          <label htmlFor="email">Email address</label>
+          <div className="field-label">
+            <label htmlFor="email">Email address</label>
+            <span className="required-mark" aria-hidden="true">
+              *
+            </span>
+          </div>
           <input
             id="email"
             name="email"
@@ -187,7 +256,12 @@ export default function Contact() {
           />
         </div>
         <div>
-          <label htmlFor="message">Message</label>
+          <div className="field-label">
+            <label htmlFor="message">Message</label>
+            <span className="required-mark" aria-hidden="true">
+              *
+            </span>
+          </div>
           <textarea
             id="message"
             name="message"
@@ -201,84 +275,106 @@ export default function Contact() {
         </div>
         <p id="contact-note" className="form-note">
           {configured
-            ? "Your message is submitted through Formspree. Please avoid sharing sensitive information."
+            ? "Messages are sent via Formspree. Please avoid sharing sensitive information."
             : "Prepare a draft to copy or open in your email app. Your message stays here until you leave this page."}
         </p>
         <button
-          className="button primary"
+          className={state === "unconfirmed" ? "button" : "button primary"}
           type="submit"
           aria-disabled={state === "sending" || undefined}
         >
-          {state === "sending"
-            ? "Sending…"
-            : configured
-              ? "Send message"
-              : "Prepare email draft"}
-          <FiArrowUpRight aria-hidden="true" />
+          {submitLabel}
+          {state !== "sending" && <IconInternalArrow />}
         </button>
-        <p
-          role="status"
-          aria-atomic="true"
-          className={deliveryIssue ? "sr-only" : "form-feedback"}
+        <div
+          className={
+            calloutVariant
+              ? `form-callout form-callout-${calloutVariant}`
+              : "sr-only"
+          }
+          data-status={calloutVariant ? state : undefined}
         >
-          {state === "success"
-            ? "Message sent. Thank you for reaching out."
-            : state === "draft"
-              ? draftFits
-                ? "Your message is ready to copy or open in your email app."
-                : "Your message is ready. Copy the full draft below, then open your email app."
-              : state === "sending"
-                ? "Sending your message…"
-                : ""}
-          {announceCopy && (
-            <span className="sr-only">
-              {copied.ok
-                ? `${copiedAddress ? "Email address" : "Email draft"} copied.`
-                : `Could not copy the ${clipboardTarget}.`}
-            </span>
-          )}
-        </p>
-        {deliveryIssue && (
-          <p role="alert" className="form-feedback error">
-            {state === "unconfirmed"
-              ? "We couldn’t confirm delivery."
-              : "Your message could not be sent."}{" "}
-            Your text has been kept.{" "}
-            {draftFits
-              ? "You can use the email draft below."
-              : "Copy the full draft below, then open your email app."}
-          </p>
-        )}
-        {showDraft && (
-          <div className="email-draft">
-            {!draftFits && (
-              <>
-                <label htmlFor="email-draft-text">Email draft text</label>
-                <p id="email-draft-note" className="form-note">
-                  Copy the full draft below and paste it into your email app.
-                </p>
-                <textarea
-                  id="email-draft-text"
-                  rows={4}
-                  readOnly
-                  value={draftText}
-                  aria-describedby="email-draft-note"
-                />
-              </>
+          <div className={visibleStatus ? "form-callout-header" : "sr-only"}>
+            {state === "success" && (
+              <FiCheckCircle className="form-callout-icon" aria-hidden="true" />
             )}
-            <button
-              className="button small"
-              type="button"
-              onClick={() => copyText(draftText)}
-            >
-              {copyLabel(draftText, "Copy draft")}
-            </button>
-            <a className="text-link" href={draftFits ? draft : emailApp}>
-              {draftFits ? "Open email draft" : "Open email app"}
-              <FiArrowUpRight aria-hidden="true" />
-            </a>
+            {state === "draft" && (
+              <FiMail className="form-callout-icon" aria-hidden="true" />
+            )}
+            <p role="status" aria-atomic="true">
+              {statusText}
+              {announceCopy && (
+                <span className="sr-only">
+                  {statusText ? " " : ""}
+                  {copied.ok
+                    ? `${copiedAddress ? "Email address" : "Email draft"} copied.`
+                    : `Could not copy the ${clipboardTarget}.`}
+                </span>
+              )}
+            </p>
           </div>
-        )}
+          {deliveryIssue && (
+            <div className="form-callout-header">
+              {state === "unconfirmed" ? (
+                <FiAlertTriangle
+                  className="form-callout-icon"
+                  aria-hidden="true"
+                />
+              ) : (
+                <FiAlertCircle
+                  className="form-callout-icon"
+                  aria-hidden="true"
+                />
+              )}
+              <p role="alert">
+                {state === "unconfirmed"
+                  ? "I couldn’t confirm delivery."
+                  : "Your message could not be sent."}{" "}
+                Your text has been kept.{" "}
+                {draftFits
+                  ? "You can use the email draft below."
+                  : "Copy the full draft below, then open your email app."}
+              </p>
+            </div>
+          )}
+          {showDraft && (
+            <div className="email-draft">
+              {!draftFits && (
+                <>
+                  <label htmlFor="email-draft-text">Email draft text</label>
+                  <p id="email-draft-note" className="form-note">
+                    Copy the full draft below and paste it into your email app.
+                  </p>
+                  <textarea
+                    id="email-draft-text"
+                    rows={4}
+                    readOnly
+                    value={draftText}
+                    aria-describedby="email-draft-note"
+                  />
+                </>
+              )}
+              <div className="email-draft-actions">
+                <button
+                  className="button small"
+                  type="button"
+                  onClick={() => copyText(draftText)}
+                >
+                  {copyLabel(draftText, "Copy draft")}
+                </button>
+                <a
+                  className={
+                    state === "unconfirmed" ? "button primary" : "text-link"
+                  }
+                  href={draftHref}
+                >
+                  {draftFits ? "Open email draft" : "Open email app"}
+                  <IconExternalArrow />
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
       </form>
     </section>
   );
