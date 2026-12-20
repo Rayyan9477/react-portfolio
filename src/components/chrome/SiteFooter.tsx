@@ -10,7 +10,7 @@ export default function SiteFooter({ mode }: SiteFooterProps) {
       <a
         className="wordmark"
         href={mode === "home" ? "#home" : "/"}
-        aria-label="Rayyan Ahmed home"
+        aria-label="rayyan.ai — Rayyan Ahmed home"
       >
         rayyan<span>.ai</span>
       </a>

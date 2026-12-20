@@ -24,6 +24,9 @@
   - Updated Prism stage 3 narrative to `"stay directly inspectable in this trace"` (accurate on both stacked mobile and 3-column desktop) and scoped Veridoc validation/confidence signals explicitly to the public implementation status page.
   - Hid decorative `.arch-layer-sep` middot and stacked `.arch-layer-title` at `<= 640px` on Solace mobile while preserving screen-reader `"built with"` spacing.
   - Applied triaged accessibility & typing polish: `role="list"` on `list-style: none` lists (`App`, `WorkCard`, `WorkPage`, `AutoApplyEvidence`, `PrismTrace`, `SolaceEvidence`, `UsdVolatilityEvidence`); `aria-labelledby="drift-caption"` + `.sr-only` `(scale 0.00 to 0.40)` on `UsdVolatilityEvidence`; dropped redundant `aria-labelledby` on `VeridocEvidence` `<figure>`; switched `Icons.tsx` to `IconBaseProps`; narrowed `SiteHeader` / `App` `activeSection` to `NavSection | ""`; reset `letter-spacing: 0` on `.medcodex-panel-value`; nudged decorative borders (`#6f6246`, `#7d6694`, `#4b7d6c`); removed redundant `var(--sans, ...)` fallbacks; corrected stale doc references in `docs/codebase-file-map.md` and `docs/execution/phase-2-report.md`.
+- **Deep Pre-Deployment Validation Catch (WCAG 2.1 Level A SC 2.5.3 Label in Name):**
+  - Expanding `@axe-core/playwright` scans to include `"wcag21a"` across all 10 routes caught `label-content-name-mismatch` (`impact: "serious"`) on the `rayyan.ai` wordmark links (`SiteHeader.tsx`, `SiteFooter.tsx`) and `WorkPage.tsx` case pagination (`Previous case`).
+  - Updated wordmark `aria-label` to `"rayyan.ai — Rayyan Ahmed home"`, removed the `aria-label` colon mismatch on `WorkPage.tsx` case pagination so accessible names match visible text cleanly (`Previous case <name>` / `Next case <name>`), and added `"wcag21a"` permanently to all 3 CI axe scans (`tests/e2e/portfolio.spec.ts`, `tests/e2e/work.spec.ts`) — bringing all 20 desktop/mobile WCAG 2.0/2.1/2.2 A+AA scans to **0 violations**.
 
 ---
 

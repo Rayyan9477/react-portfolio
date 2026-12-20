@@ -228,23 +228,16 @@ function CaseStudy({ project }: { project: WorkProject }) {
           </ul>
         </section>
         <nav className="case-navigation" aria-label="Case studies">
-          <a
-            href={workPath(previous.slug)}
-            aria-label={`Previous case: ${previous.name}`}
-          >
+          <a href={workPath(previous.slug)}>
             <span>
               <FiArrowLeft aria-hidden="true" /> Previous case
-            </span>
+            </span>{" "}
             <strong>{previous.name}</strong>
           </a>
-          <a
-            className="case-next"
-            href={workPath(next.slug)}
-            aria-label={`Next case: ${next.name}`}
-          >
+          <a className="case-next" href={workPath(next.slug)}>
             <span>
               Next case <FiArrowRight aria-hidden="true" />
-            </span>
+            </span>{" "}
             <strong>{next.name}</strong>
           </a>
           <a className="case-all" href="/work/">

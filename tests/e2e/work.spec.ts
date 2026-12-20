@@ -51,7 +51,7 @@ test("homepage and work index expose all eight full case studies", async ({
   await expect(
     page.getByRole("heading", { name: "Solace AI", level: 1 }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Next case: Auto Apply AI" }).click();
+  await page.getByRole("link", { name: "Next case Auto Apply AI" }).click();
   await expect(
     page.getByRole("heading", { name: "Auto Apply AI", level: 1 }),
   ).toBeVisible();
@@ -102,7 +102,7 @@ for (const [slug, name] of cases) {
       ).toBeVisible();
     }
     const accessibility = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(accessibility.violations).toEqual([]);
     expect(errors).toEqual([]);
@@ -202,7 +202,7 @@ test("no JavaScript is needed to read a case or its evidence", async ({
       "The example uses fictional invoice counts and contains no client data. The Resume summary (PDF) records the project scope and outcome.",
     );
 
-    await page.getByRole("link", { name: "Next case: MedCodex" }).click();
+    await page.getByRole("link", { name: "Next case MedCodex" }).click();
     await expect(
       page.getByRole("heading", { name: "MedCodex", level: 1 }),
     ).toBeVisible();
@@ -412,7 +412,7 @@ test("prism and medcodex differ structurally by layout attribute and DOM structu
 test("work index passes automated accessibility checks", async ({ page }) => {
   await page.goto("/work/");
   const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(results.violations).toEqual([]);
 });
@@ -507,7 +507,7 @@ test("header and footer match identically across home, work index, and all eight
         "#contact",
       );
       await expect(
-        header.getByRole("link", { name: "Rayyan Ahmed home" }),
+        header.getByRole("link", { name: "rayyan.ai — Rayyan Ahmed home" }),
       ).toHaveAttribute("href", "#home");
     } else {
       await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute(
@@ -530,7 +530,7 @@ test("header and footer match identically across home, work index, and all eight
         "/#contact",
       );
       await expect(
-        header.getByRole("link", { name: "Rayyan Ahmed home" }),
+        header.getByRole("link", { name: "rayyan.ai — Rayyan Ahmed home" }),
       ).toHaveAttribute("href", "/");
     }
 
@@ -544,7 +544,7 @@ test("header and footer match identically across home, work index, and all eight
 
     const footer = page.locator("footer.site-footer");
     await expect(
-      footer.getByRole("link", { name: "Rayyan Ahmed home" }),
+      footer.getByRole("link", { name: "rayyan.ai — Rayyan Ahmed home" }),
     ).toHaveAttribute("href", mode === "home" ? "#home" : "/");
     await expect(footer.getByText("© 2026 Rayyan Ahmed")).toBeVisible();
     const github = footer.getByRole("link", { name: "GitHub", exact: true });

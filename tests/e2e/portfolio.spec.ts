@@ -65,7 +65,7 @@ test("homepage accessibility scan includes the full draft fallback", async ({
   ).toContainText("Copy the full draft");
   await expect(page.getByLabel("Email draft text")).toBeVisible();
   const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(result.violations).toEqual([]);
 });
