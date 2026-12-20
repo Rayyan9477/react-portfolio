@@ -12,7 +12,6 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/rayyan-ahmed9477/",
   experience,
   about: [
-    `I’m a Generative AI Engineer with ${experience} of experience translating business requirements into working systems. My work spans healthcare, mental health, revenue cycle management, medical coding, financial analytics, document intelligence, and browser automation.`,
     "I design retrieval and data flows, orchestrate agents and tools, integrate cloud and local models, and implement the APIs, evaluation, and human review that make a workflow useful and auditable.",
   ],
 };

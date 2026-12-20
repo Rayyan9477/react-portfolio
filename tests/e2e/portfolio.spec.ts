@@ -38,7 +38,7 @@ test("resume-led content, working navigation and no removed widgets", async ({
     .click();
   await expect(page).toHaveURL(/#skills$/);
   await expect(
-    page.getByRole("heading", { name: "From orchestration to operations." }),
+    page.getByRole("heading", { name: "From orchestration to operations" }),
   ).toBeInViewport();
   const resume = await request.get("/Rayyan_Ahmed_AI_Engineer_Resume.pdf");
   expect(resume.ok()).toBeTruthy();
@@ -76,7 +76,7 @@ test("legacy Skills bookmark scrolls to the toolkit after page load", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#experience");
   await expect(
-    page.getByRole("heading", { name: "From orchestration to operations." }),
+    page.getByRole("heading", { name: "From orchestration to operations" }),
   ).toBeInViewport();
 });
 
@@ -363,7 +363,7 @@ test("a stalled submission restores the draft without sending again", async ({
   }
 });
 
-test("hero states the city and the stack without a job search claim", async ({
+test("hero states the stack without duplicating the city or adding a job search claim", async ({
   page,
 }) => {
   await page.goto("/");
@@ -372,7 +372,8 @@ test("hero states the city and the stack without a job search claim", async ({
     .split(",")[0]
     .trim();
   await expect(focus).toBeVisible();
-  await expect(focus).toHaveText(`${city} · LangGraph, RAG, and evaluation`);
+  await expect(focus).toHaveText("LangGraph, RAG, and evaluation");
+  await expect(focus).not.toContainText(city);
   await expect(focus).not.toContainText(/open to|seeking|available/i);
 });
 
@@ -392,7 +393,7 @@ test("navigation marks only the section in view", async ({ page }) => {
   await expect(nav.locator("[aria-current='location']")).toHaveCount(0);
   await nav.getByRole("link", { name: "Experience", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Experience, in practice." }),
+    page.getByRole("heading", { name: "Experience, in practice" }),
   ).toBeInViewport();
   await expect(
     nav.getByRole("link", { name: "Experience", exact: true }),
@@ -996,4 +997,225 @@ test("editing fields during timeout recovery keeps the alert and updates the liv
   } finally {
     releaseResponse.resolve();
   }
+});
+
+test("homepage selected work matches canonical workGroups, includes all eight projects, and shows stack pills on featured cards", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const selected = page.locator("#portfolio");
+  const groupHeadings = await selected
+    .locator(".work-home-group h3.work-home-group-title")
+    .allInnerTexts();
+  expect(groupHeadings).toEqual([
+    "AI products & automation",
+    "Enterprise workflows & documents",
+    "Models & ML infrastructure",
+  ]);
+
+  const expectedGroups: Record<string, string[]> = {
+    products: ["solace-ai", "auto-apply-ai", "linkedin-mcp"],
+    enterprise: ["prism", "medcodex", "veridoc"],
+    models: ["usd-volatility-forecasting", "qwen-image-lora"],
+  };
+  for (const [groupId, slugs] of Object.entries(expectedGroups)) {
+    const groupSlugs = await selected
+      .locator(`.work-home-group[data-group="${groupId}"] .work-card`)
+      .evaluateAll((cards) =>
+        cards.map((card) => card.getAttribute("data-project")),
+      );
+    expect(groupSlugs).toEqual(slugs);
+  }
+
+  await expect(selected.locator(".work-card")).toHaveCount(8);
+
+  for (const slug of ["solace-ai", "auto-apply-ai", "prism", "medcodex"]) {
+    const card = selected.locator(`.work-card[data-project="${slug}"]`);
+    await expect(card.locator(".work-card-preview")).toBeVisible();
+    const tags = card.getByRole("list", { name: "Technology" }).locator("li");
+    await expect(tags).toHaveCount(3);
+  }
+});
+
+test("mobile homepage hero keeps circular portrait unclipped, surfaces proof stats above fold, and stays within 6800px height budget", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+
+  const portraitFrame = page.locator(".portrait-frame");
+  await expect(portraitFrame).toBeVisible();
+  await expect(portraitFrame).toHaveCSS("border-radius", "50%");
+  const portraitBox = await portraitFrame.boundingBox();
+  expect(portraitBox).not.toBeNull();
+  const portraitCompletelyAboveFold =
+    portraitBox!.y + portraitBox!.height <= 844;
+  const portraitCompletelyBelowFold = portraitBox!.y >= 844;
+  expect(portraitCompletelyAboveFold || portraitCompletelyBelowFold).toBe(true);
+
+  const proofItems = page.locator(".hero-proof > *");
+  await expect(proofItems).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const box = await proofItems.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  }
+
+  const scrollHeight = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  expect(scrollHeight).toBeLessThanOrEqual(6800);
+});
+
+test("desktop homepage deduplicates Islamabad, removes status dot, uses semantic arrows, avoids fold clip, and cross-links proof, recognition, and Nobility RCM", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.locator(".status-dot")).toHaveCount(0);
+  await expect(page.locator(".hero-focus")).toHaveText(
+    "LangGraph, RAG, and evaluation",
+  );
+  await expect(page.locator(".location")).toContainText("Islamabad, Pakistan");
+  await expect(page.locator(".location")).toContainText(
+    "AI Engineer at Nobility RCM",
+  );
+
+  // Semantic icons: anchor-down on Explore my work, internal arrow on Let's talk & Browse all eight projects, download on Download full Resume
+  await expect(
+    page
+      .getByRole("link", { name: "Explore my work" })
+      .locator('svg line[x1="12"][y1="5"][x2="12"][y2="19"]'),
+  ).toHaveCount(1);
+  for (const label of ["Let’s talk", "Browse all eight projects"]) {
+    const link = page.getByRole("link", { name: label });
+    await expect(
+      link.locator('svg line[x1="5"][y1="12"][x2="19"][y2="12"]'),
+    ).toHaveCount(1);
+    await expect(
+      link.locator('svg line[x1="7"][y1="17"][x2="17"][y2="7"]'),
+    ).toHaveCount(0);
+  }
+  const resumeLink = page.getByRole("link", { name: "Download full Resume" });
+  await expect(
+    resumeLink.locator(
+      'svg path[d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"]',
+    ),
+  ).toHaveCount(1);
+
+  // "Browse all eight projects" must not be sliced across y = 1000
+  const browseBox = await page
+    .getByRole("link", { name: "Browse all eight projects" })
+    .boundingBox();
+  expect(browseBox).not.toBeNull();
+  expect(browseBox!.y + browseBox!.height <= 1000 || browseBox!.y >= 1000).toBe(
+    true,
+  );
+
+  // Hero proof cross-links
+  const medCodexProof = page.locator('.hero-proof a[href="/work/medcodex/"]');
+  await expect(medCodexProof).toContainText("~40%");
+  await expect(medCodexProof).toContainText(
+    "Medical-coding workflow efficiency gain at Nobility RCM (private baseline)",
+  );
+  const loraProof = page.locator(
+    '.hero-proof a[href="/work/qwen-image-lora/"]',
+  );
+  await expect(loraProof).toContainText("Third prize");
+  await expect(loraProof).toContainText("Qwen-Image LoRA Training Competition");
+
+  // Nobility RCM cross-links to Prism and MedCodex
+  const currentRole = page.locator(".role[data-current]");
+  await expect(
+    currentRole.getByRole("link", { name: "Prism" }),
+  ).toHaveAttribute("href", "/work/prism/");
+  await expect(
+    currentRole.getByRole("link", { name: "MedCodex" }),
+  ).toHaveAttribute("href", "/work/medcodex/");
+
+  // Recognition card links to /work/qwen-image-lora/
+  const recognitionCard = page.locator(".recognition article").first();
+  await expect(
+    recognitionCard.locator('a[href="/work/qwen-image-lora/"]'),
+  ).toContainText("Qwen-Image LoRA Training Competition");
+  await expect(recognitionCard).toContainText(
+    "1.7 GB LoRA · 12,000+ images · 40 categories · single-GPU training.",
+  );
+});
+
+test("homepage aligns Resume spelling, H2 punctuation, domain terms, Skills dek placement, and preserves 4-quadrant skills", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+
+  // Unaccented Resume everywhere on homepage
+  const bodyText = await page.locator("body").innerText();
+  expect(bodyText).not.toMatch(/résumé/i);
+  await expect(
+    page.getByRole("link", { name: "Download full Resume", exact: true }),
+  ).toBeVisible();
+
+  // No trailing periods on section H2s
+  const sectionH2s = await page
+    .locator(
+      "main section > h2, main section .section-heading h2, main section > div > h2",
+    )
+    .allInnerTexts();
+  expect(sectionH2s.map((s) => s.replace(/\s+/g, " ").trim())).toEqual([
+    "Selected work",
+    "How I work",
+    "Experience, in practice",
+    "From orchestration to operations",
+    "Have a problem worth solving?",
+  ]);
+
+  // Consistent domain vocabulary in hero description
+  await expect(page.locator(".hero-description")).toContainText(
+    "medical coding, financial analytics, document intelligence, and browser automation.",
+  );
+
+  // Grounded How I work copy removes repeated domain-list bio paragraph
+  await expect(page.locator("#about .about-copy p")).toHaveCount(1);
+  await expect(page.locator("#about")).toContainText(
+    "retrieval and data flows",
+  );
+  await expect(page.locator("#about")).toContainText("human review");
+
+  // Skills dek directly beneath heading on desktop
+  await page.evaluate(() => document.fonts.ready);
+  const skillsDek = page.locator("#skills .section-heading p");
+  await expect(skillsDek).toHaveText(
+    "The tools behind the work, organized by what they enable.",
+  );
+  const { skillsTitleBox, skillsDekBox } = await page.evaluate(() => {
+    const title = document
+      .querySelector("#skills-title")
+      ?.getBoundingClientRect();
+    const dek = document
+      .querySelector("#skills .section-heading p")
+      ?.getBoundingClientRect();
+    return {
+      skillsTitleBox: title
+        ? { x: title.x, y: title.y, height: title.height }
+        : null,
+      skillsDekBox: dek ? { x: dek.x, y: dek.y, height: dek.height } : null,
+    };
+  });
+  expect(skillsTitleBox).not.toBeNull();
+  expect(skillsDekBox).not.toBeNull();
+  expect(skillsDekBox!.y).toBeGreaterThanOrEqual(
+    skillsTitleBox!.y + skillsTitleBox!.height - 2,
+  );
+  expect(Math.abs(skillsDekBox!.x - skillsTitleBox!.x)).toBeLessThanOrEqual(4);
+
+  // Preserve 4-quadrant skills including Harness Engineering and Deep Agents
+  await expect(page.locator(".skills-grid article")).toHaveCount(4);
+  await expect(page.locator(".skills-grid")).toContainText(
+    "Harness Engineering",
+  );
+  await expect(page.locator(".skills-grid")).toContainText("Deep Agents");
 });

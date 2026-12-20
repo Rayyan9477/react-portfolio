@@ -44,13 +44,11 @@ export default function WorkCard({
           </a>
         </h3>
         <p>{project.description}</p>
-        {!featured && (
-          <ul className="tags" aria-label="Technology">
-            {project.stack.slice(0, 3).map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        )}
+        <ul className="tags" aria-label="Technology">
+          {project.stack.slice(0, 3).map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       </div>
     </article>
   );

@@ -110,6 +110,7 @@ h2 {
 }
 h3 {
   font-size: 1.5rem;
+  letter-spacing: -0.01em;
 }
 .shell {
   width: min(1180px, calc(100% - 96px));
@@ -238,8 +239,8 @@ nav a[aria-current] {
   font-weight: 600;
 }
 .hero {
-  padding-top: clamp(36px, 4.5vw, 65px);
-  padding-bottom: 39px;
+  padding-top: clamp(40px, 5vw, 72px);
+  padding-bottom: 64px;
   display: grid;
   grid-template-columns: 1.3fr 0.8fr;
   column-gap: 80px;
@@ -287,17 +288,15 @@ nav a[aria-current] {
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 6px 20px;
 }
-.status-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-  border-radius: 50%;
-  margin-right: 10px;
+.location strong {
+  color: #e9edf3;
+  font-weight: 600;
 }
 .portrait-frame {
+  position: relative;
   border-radius: 50%;
   overflow: hidden;
   padding: 8px;
@@ -305,6 +304,19 @@ nav a[aria-current] {
     linear-gradient(var(--bg), var(--bg)) padding-box,
     linear-gradient(160deg, var(--accent), #35483f 55%) border-box;
   border: 2px solid transparent;
+}
+.portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 50%,
+    rgba(11, 16, 24, 0.28) 74%,
+    rgba(11, 16, 24, 0.68) 100%
+  );
 }
 .portrait-frame img {
   width: 100%;
@@ -318,16 +330,31 @@ nav a[aria-current] {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  margin-top: 27px;
+  margin-top: 40px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
   background: var(--line);
 }
-.hero-proof > div {
+.hero-proof-item {
+  display: block;
   background: var(--surface);
   padding: 16px 24px;
+}
+.hero-proof-link {
+  transition: background-color 180ms ease;
+}
+.hero-proof-link:hover {
+  background: #141f2d;
+}
+.hero-proof-link:hover strong {
+  color: var(--accent);
+}
+.hero-proof-link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 0;
 }
 .hero-proof strong {
   display: block;
@@ -337,6 +364,7 @@ nav a[aria-current] {
   font-weight: 400;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+  transition: color 180ms ease;
 }
 .hero-proof span {
   display: block;
@@ -350,12 +378,14 @@ nav a[aria-current] {
 }
 .about {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 90px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px 64px;
+  align-items: baseline;
 }
 .about-copy p {
   color: var(--muted);
-  margin-bottom: 20px;
+  margin-bottom: 0;
+  max-width: 72ch;
 }
 .section-heading {
   display: flex;
@@ -431,6 +461,15 @@ nav a[aria-current] {
 .role li + li {
   margin-top: 10px;
 }
+.role-links {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 .recognition {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -443,6 +482,38 @@ nav a[aria-current] {
   border-left: 2px solid var(--accent);
   border-radius: 12px;
   padding: 22px 24px;
+}
+.recognition-card-linked {
+  position: relative;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+.recognition-card-linked:hover {
+  background: #141f2d;
+  border-color: var(--accent);
+}
+.recognition-card-linked h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #e9edf3;
+}
+.recognition-card-linked h3 a svg {
+  color: var(--accent);
+}
+.recognition-card-linked h3 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  content: "";
+}
+.recognition-card-linked h3 a:focus-visible {
+  outline: none;
+}
+.recognition-card-linked h3 a:focus-visible::after {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 .recognition h3 {
   font-size: 1.13rem;
@@ -698,44 +769,107 @@ form .button {
     font-size: 0.8rem;
   }
   .hero {
-    grid-template-columns: 1fr;
-    padding-top: 40px;
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) 82px;
+    padding-top: 20px;
+    padding-bottom: 24px;
+    gap: 10px 16px;
+    align-items: start;
+  }
+  .hero-copy {
+    display: contents;
+  }
+  .hero-identity {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+  .hero-identity .eyebrow {
+    margin-bottom: 6px;
   }
   .hero h1 {
-    font-size: clamp(2.6rem, 11vw, 4rem);
+    font-size: clamp(2.15rem, 10vw, 2.85rem);
+    margin-bottom: 0;
   }
   .hero-portrait {
-    width: min(100%, 240px);
-    justify-self: center;
+    grid-column: 2;
+    grid-row: 1;
+    width: 82px;
+    align-self: center;
+    justify-self: end;
   }
+  .portrait-frame {
+    padding: 4px;
+  }
+  .portrait-frame::after {
+    inset: 4px;
+  }
+  .hero-statement,
+  .hero-focus,
+  .hero-description,
+  .hero-actions,
+  .location,
   .hero-proof {
-    margin-top: 28px;
-    gap: 1px;
-    grid-template-columns: 1fr;
+    grid-column: 1 / -1;
   }
-  .hero-proof > div {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 15px;
-    align-items: center;
+  .hero-statement {
+    font-size: clamp(1.65rem, 7.6vw, 2.25rem);
+    margin-top: 6px;
   }
-  .hero-proof strong {
-    font-size: 1.3rem;
+  .hero-focus {
+    margin-top: 2px;
+    font-size: 0.72rem;
   }
-  .hero-proof span {
-    font-size: 0.77rem;
-    margin: 0;
+  .hero-description {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    line-height: 1.5;
   }
   .hero-actions {
     gap: 10px;
+    margin-top: 8px;
+  }
+  .location {
+    margin-top: 6px;
+    gap: 2px 14px;
+    font-size: 0.74rem;
+  }
+  .hero-proof {
+    margin-top: 14px;
+    gap: 1px;
+    grid-template-columns: 1fr;
+  }
+  .hero-proof-item {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+  }
+  .hero-proof strong {
+    font-size: 1.25rem;
+    line-height: 1.1;
+  }
+  .hero-proof span {
+    font-size: 0.73rem;
+    line-height: 1.38;
+    margin: 0;
   }
   .button {
-    padding-inline: 17px;
-    gap: 12px;
+    padding: 11px 16px;
+    min-height: 44px;
+    gap: 10px;
   }
   .section {
-    padding-block: 64px;
+    padding-block: 34px;
+  }
+  .section-heading {
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .work-section-intro {
+    font-size: 0.88rem;
+    line-height: 1.4;
+    margin-top: 6px;
   }
   .about,
   .role,
@@ -743,30 +877,113 @@ form .button {
   .skills-grid,
   .contact {
     grid-template-columns: 1fr;
-    gap: 26px;
+    gap: 12px;
+  }
+  .about-copy p {
+    font-size: 0.9rem;
+    line-height: 1.5;
   }
   .skills-grid {
     gap: 1px;
   }
   .role {
-    gap: 14px;
+    padding: 16px 0;
+    gap: 6px;
+  }
+  .role h3 {
+    font-size: 1.32rem;
+  }
+  .company {
+    margin-top: 4px;
+    font-size: 0.88rem;
+  }
+  .role ul {
+    margin-top: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+  .role li + li {
+    margin-top: 6px;
+  }
+  .role-links {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    gap: 2px 14px;
+  }
+  .recognition {
+    margin-top: 16px;
+    gap: 10px;
+  }
+  .recognition article {
+    padding: 14px 16px;
+  }
+  .recognition .eyebrow {
+    margin-bottom: 6px;
+  }
+  .recognition h3 {
+    font-size: 1.04rem;
+    margin-bottom: 6px;
+  }
+  .recognition p:not(.eyebrow) {
+    font-size: 0.78rem;
+    line-height: 1.42;
   }
   .skills-grid article {
-    padding: 24px;
+    padding: 14px 16px;
+  }
+  .skills-grid h3 {
+    font-size: 1.28rem;
+  }
+  .skills-grid p {
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 4px;
+  }
+  .skills-grid .tags {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .skills-grid .tags li {
+    padding: 3px 7px;
+    font-size: 0.67rem;
+  }
+  .contact {
+    gap: 18px;
+  }
+  .contact-copy > p:not(.eyebrow) {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    line-height: 1.48;
   }
   .contact-actions {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    margin-top: 24px;
+    gap: 8px;
+    margin-top: 14px;
   }
   .contact-links {
-    gap: 4px 20px;
-    margin-top: 14px;
+    gap: 2px 18px;
+    margin-top: 6px;
+  }
+  .contact form {
+    padding: 16px;
+    gap: 10px;
+  }
+  .field-label {
+    margin-bottom: 4px;
+  }
+  .contact input,
+  .contact textarea {
+    padding: 10px 12px;
+  }
+  .contact textarea {
+    height: 96px;
+    min-height: 96px;
   }
   .site-footer {
     flex-wrap: wrap;
-    gap: 12px 20px;
+    gap: 8px 18px;
+    padding-block: 18px;
   }
   .site-footer p {
     order: 3;

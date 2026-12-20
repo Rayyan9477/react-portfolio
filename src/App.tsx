@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { FiArrowDown, FiArrowUpRight } from "react-icons/fi";
 import portrait from "./assets/my-logo.webp";
+import {
+  IconAnchorDown,
+  IconDownload,
+  IconInternalArrow,
+} from "./components/chrome/Icons";
 import SiteFooter from "./components/chrome/SiteFooter";
 import SiteHeader from "./components/chrome/SiteHeader";
 import SkipLink from "./components/chrome/SkipLink";
@@ -15,7 +19,7 @@ import {
   skills,
 } from "./data/profile";
 
-import { workProjects } from "./data/work";
+import { workGroups, workPath, workProjects } from "./data/work";
 import WorkCard from "./work/WorkCard";
 import "./work/work.css";
 
@@ -26,6 +30,18 @@ const navigation = [
   ["contact", "Contact"],
 ];
 
+const featuredSlugs = new Set([
+  "solace-ai",
+  "auto-apply-ai",
+  "prism",
+  "medcodex",
+]);
+
+const workGroupEntries = Object.entries(workGroups) as [
+  keyof typeof workGroups,
+  string,
+][];
+
 export default function App() {
   const [active, setActive] = useState("");
   const travelingTo = useRef("");
@@ -35,14 +51,20 @@ export default function App() {
     if (window.scrollY === 0 && window.location.hash) {
       document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
     }
+    let disposed = false;
     let frame = 0;
     let poll = 0;
     let peak = 0;
+    let lastNavTarget = "";
+    let lastNavScrollY = window.scrollY;
+    const isNavId = (id: string) => navigation.some(([navId]) => navId === id);
     const lineFor = () => {
       const padding = Number.parseFloat(
         getComputedStyle(document.documentElement).scrollPaddingTop,
       );
-      return Math.max(160, (Number.isFinite(padding) ? padding : 0) + 24);
+      // Add hysteresis beyond scroll-padding-top so web-font swaps (~27px)
+      // do not knock a navigated section back to the previous link.
+      return Math.max(160, (Number.isFinite(padding) ? padding : 0) + 36);
     };
     const sync = () => {
       const line = lineFor();
@@ -67,6 +89,12 @@ export default function App() {
         setActive((current) => (current === requested ? current : requested));
         return;
       }
+      if (requested && target && top !== undefined && top <= line) {
+        lastNavTarget = requested;
+        lastNavScrollY = window.scrollY;
+      } else if (Math.abs(window.scrollY - lastNavScrollY) > 64) {
+        lastNavTarget = "";
+      }
       travelingTo.current = "";
       peak = 0;
       const sections = navigation
@@ -77,6 +105,31 @@ export default function App() {
         ? "contact"
         : (sections[sections.length - 1]?.id ?? "");
       setActive((current) => (current === next ? current : next));
+    };
+    const onFontsReady = () => {
+      if (disposed) return;
+      const hashId = window.location.hash.slice(1);
+      const candidate =
+        travelingTo.current || (isNavId(hashId) ? hashId : lastNavTarget);
+      if (candidate) {
+        const target = document.getElementById(candidate);
+        const top = target?.getBoundingClientRect().top;
+        const line = lineFor();
+        if (
+          target &&
+          top !== undefined &&
+          top > line &&
+          top <= line + 96 &&
+          (travelingTo.current === candidate ||
+            (lastNavTarget === candidate &&
+              Math.abs(window.scrollY - lastNavScrollY) < 8) ||
+            hashId === candidate)
+        ) {
+          setActive((current) => (current === candidate ? current : candidate));
+          return;
+        }
+      }
+      sync();
     };
     const kick = () => {
       window.clearInterval(poll);
@@ -96,18 +149,22 @@ export default function App() {
     };
     const navigate = (id: string) => {
       travelingTo.current = id;
+      lastNavTarget = id;
+      lastNavScrollY = window.scrollY;
       kick();
     };
     startNavigation.current = navigate;
     const onHash = () => {
       const id = window.location.hash.slice(1);
-      navigate(navigation.some(([navId]) => navId === id) ? id : "");
+      navigate(isNavId(id) ? id : "");
     };
     if (window.location.hash) onHash();
     else sync();
+    document.fonts?.ready.then(onFontsReady);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("hashchange", onHash);
     return () => {
+      disposed = true;
       startNavigation.current = null;
       window.cancelAnimationFrame(frame);
       window.clearInterval(poll);
@@ -126,35 +183,32 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <section id="home" className="hero shell" aria-labelledby="hero-name">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="status-dot" />
-              {profile.title}
-            </p>
-            <h1 id="hero-name">{profile.name}</h1>
+            <div className="hero-identity">
+              <p className="eyebrow">{profile.title}</p>
+              <h1 id="hero-name">{profile.name}</h1>
+            </div>
             <p className="hero-statement">
               I build AI for <span>work that needs checking.</span>
             </p>
-            <p className="hero-focus">
-              {profile.location.split(",")[0]} · LangGraph, RAG, and evaluation
-            </p>
+            <p className="hero-focus">LangGraph, RAG, and evaluation</p>
             <p className="hero-description">
               I connect models to records, tools, and review workflows. My
-              projects span medical coding, financial analysis, document
-              extraction, and browser automation.
+              projects span medical coding, financial analytics, document
+              intelligence, and browser automation.
             </p>
             <div className="hero-actions">
               <a className="button primary" href="#portfolio">
-                Explore my work <FiArrowDown aria-hidden="true" />
+                Explore my work <IconAnchorDown />
               </a>
               <a className="button" href="#contact">
-                Let’s talk <FiArrowUpRight aria-hidden="true" />
+                Let’s talk <IconInternalArrow />
               </a>
             </div>
             <p className="location">
-              {profile.location}
-              <span>
+              <span>{profile.location}</span>
+              <strong>
                 {currentRole.title} at {currentRole.company}
-              </span>
+              </strong>
             </p>
           </div>
           <div className="hero-portrait">
@@ -163,20 +217,27 @@ export default function App() {
             </div>
           </div>
           <div className="hero-proof">
-            <div>
+            <div className="hero-proof-item">
               <strong>{profile.experience}</strong>
               <span>Engineering and applied AI experience</span>
             </div>
-            <div>
+            <a
+              className="hero-proof-item hero-proof-link"
+              href={workPath("medcodex")}
+            >
               <strong>~{medCodexEfficiency}</strong>
               <span>
-                Medical-coding efficiency improvement, as reported in my résumé
+                Medical-coding workflow efficiency gain at Nobility RCM (private
+                baseline)
               </span>
-            </div>
-            <div>
+            </a>
+            <a
+              className="hero-proof-item hero-proof-link"
+              href={workPath("qwen-image-lora")}
+            >
               <strong>{recognition.place}</strong>
               <span>{recognition.title}</span>
-            </div>
+            </a>
           </div>
         </section>
         <section
@@ -188,26 +249,30 @@ export default function App() {
             <div>
               <h2 id="work-title">Selected work</h2>
               <p className="work-section-intro">
-                Wellbeing, job search, financial analytics, and medical coding.
+                Mental wellbeing, job search, financial analytics, document
+                intelligence, and model training.
               </p>
             </div>
             <a className="text-link" href="/work/">
-              Browse all eight projects <FiArrowUpRight aria-hidden="true" />
+              Browse all eight projects <IconInternalArrow />
             </a>
           </div>
-          <div className="featured-work">
-            {workProjects.slice(0, 4).map((project) => (
-              <WorkCard key={project.slug} project={project} featured />
-            ))}
-          </div>
-          <div className="work-secondary">
-            <p>Document intelligence, forecasting &amp; model training</p>
-            <div className="work-index-grid">
-              {workProjects.slice(4, 7).map((project) => (
-                <WorkCard key={project.slug} project={project} />
-              ))}
+          {workGroupEntries.map(([id, label]) => (
+            <div className="work-home-group" data-group={id} key={id}>
+              <h3 className="work-home-group-title">{label}</h3>
+              <div className="work-home-grid">
+                {workProjects
+                  .filter((project) => project.group === id)
+                  .map((project) => (
+                    <WorkCard
+                      key={project.slug}
+                      project={project}
+                      featured={featuredSlugs.has(project.slug)}
+                    />
+                  ))}
+              </div>
             </div>
-          </div>
+          ))}
         </section>
         <section
           id="about"
@@ -230,10 +295,10 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <h2 id="career-title">Experience, in practice.</h2>
+              <h2 id="career-title">Experience, in practice</h2>
             </div>
             <a className="text-link" href={profile.resume} download>
-              Download full resume <FiArrowDown aria-hidden="true" />
+              Download full Resume <IconDownload />
             </a>
           </div>
           <div className="timeline">
@@ -257,15 +322,29 @@ export default function App() {
                       <li key={bullet}>{bullet}</li>
                     ))}
                   </ul>
+                  {role.company === currentRole.company && (
+                    <p className="role-links">
+                      <span>Case studies:</span>
+                      <a className="text-link" href={workPath("prism")}>
+                        Prism <IconInternalArrow />
+                      </a>
+                      <a className="text-link" href={workPath("medcodex")}>
+                        MedCodex <IconInternalArrow />
+                      </a>
+                    </p>
+                  )}
                 </div>
               </article>
             ))}
           </div>
           <div className="recognition">
-            <article>
+            <article className="recognition-card-linked">
               <p className="eyebrow">Recognition</p>
               <h3>
-                {recognition.place} — {recognition.title}
+                <a href={workPath("qwen-image-lora")}>
+                  {recognition.place} — {recognition.title}{" "}
+                  <IconInternalArrow />
+                </a>
               </h3>
               <p>{recognition.details}</p>
             </article>
@@ -287,13 +366,11 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <h2 id="skills-title">From orchestration to operations.</h2>
+              <h2 id="skills-title">From orchestration to operations</h2>
+              <p className="work-section-intro">
+                The tools behind the work, organized by what they enable.
+              </p>
             </div>
-            <p>
-              The tools behind the work,
-              <br />
-              organized by what they enable.
-            </p>
           </div>
           <div className="skills-grid">
             {skills.map((group) => (
