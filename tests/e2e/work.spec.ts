@@ -728,7 +728,7 @@ test("case study jump links match visible landmarks and tech pills stay in case-
   }
 });
 
-test("veridoc radio highlight moves cleanly with 0px mobile height delta, zero clipping, keyboard stability, and honest copy", async ({
+test("veridoc radio highlight moves cleanly with 0px height delta across breakpoints, zero clipping, keyboard stability, and honest copy", async ({
   page,
   browser,
   baseURL,
@@ -755,10 +755,6 @@ test("veridoc radio highlight moves cleanly with 0px mobile height delta, zero c
   await expect(page.locator("#sources a.text-link").first()).toContainText(
     "GitHub repository",
   );
-
-  const fieldset = page.locator("fieldset.evidence-controls");
-  const evidence = page.locator("#evidence");
-  const boundary = page.locator(".evidence-boundary");
 
   const measureGeometry = () =>
     page.evaluate(() => {
@@ -795,67 +791,93 @@ test("veridoc radio highlight moves cleanly with 0px mobile height delta, zero c
     { name: "Invoice total", region: "total" },
   ] as const;
 
-  const firstRadio = page.getByRole("radio", { name: radios[0].name });
-  await firstRadio.evaluate((el) =>
-    el.scrollIntoView({ block: "center", behavior: "instant" }),
-  );
-  await firstRadio.focus();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-  );
-  await expect(firstRadio).toBeChecked();
+  const viewports = [
+    { width: 390, height: 844, label: "mobile 390x844" },
+    { width: 820, height: 900, label: "tablet 820x900" },
+    { width: 1440, height: 1000, label: "desktop 1440x1000" },
+  ] as const;
 
-  const initial = await measureGeometry();
-  expect(initial.activeInFieldset).toBe(true);
-  expect(initial.overflowX).toBe(false);
-  expect(initial.boundaryBottom).toBeLessThanOrEqual(
-    initial.evidenceBottom + 0.5,
-  );
-  expect(initial.detailLines).toBe(1);
+  for (const vp of viewports) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto("/work/veridoc/");
+    await page.evaluate(() => document.fonts.ready);
 
-  for (const step of [radios[1], radios[2], radios[0]]) {
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByRole("radio", { name: step.name })).toBeChecked();
-    await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
-      "background-color",
-      "rgb(196, 225, 204)",
+    const fieldset = page.locator("fieldset.evidence-controls");
+    const evidence = page.locator("#evidence");
+    const boundary = page.locator(".evidence-boundary");
+
+    const firstRadio = page.getByRole("radio", { name: radios[0].name });
+    await firstRadio.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
-    await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
-      "border-top-color",
-      "rgb(52, 119, 100)",
+    await firstRadio.focus();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
+    await expect(firstRadio).toBeChecked();
 
-    for (const other of radios) {
-      if (other.region !== step.region) {
-        await expect(
-          page.locator(`[data-region="${other.region}"]`),
-        ).not.toHaveCSS("background-color", "rgb(196, 225, 204)");
+    const initial = await measureGeometry();
+    expect(initial.activeInFieldset, `${vp.label} focus in fieldset`).toBe(
+      true,
+    );
+    expect(initial.overflowX, `${vp.label} no horizontal overflow`).toBe(false);
+    expect(
+      initial.boundaryBottom,
+      `${vp.label} boundary unclipped`,
+    ).toBeLessThanOrEqual(initial.evidenceBottom + 0.5);
+    expect(initial.detailLines, `${vp.label} initial detail on 1 line`).toBe(1);
+
+    for (const step of [radios[1], radios[2], radios[0]]) {
+      await page.keyboard.press("ArrowRight");
+      await expect(page.getByRole("radio", { name: step.name })).toBeChecked();
+      await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
+        "background-color",
+        "rgb(196, 225, 204)",
+      );
+      await expect(page.locator(`[data-region="${step.region}"]`)).toHaveCSS(
+        "border-top-color",
+        "rgb(52, 119, 100)",
+      );
+
+      for (const other of radios) {
+        if (other.region !== step.region) {
+          await expect(
+            page.locator(`[data-region="${other.region}"]`),
+          ).not.toHaveCSS("background-color", "rgb(196, 225, 204)");
+        }
       }
+
+      const current = await measureGeometry();
+      expect(
+        current.activeInFieldset,
+        `${vp.label} ${step.name} keeps focus`,
+      ).toBe(true);
+      expect(current.scrollY, `${vp.label} ${step.name} ΔscrollY === 0`).toBe(
+        initial.scrollY,
+      );
+      expect(
+        current.evidenceHeight,
+        `${vp.label} ${step.name} 0px .evidence height delta`,
+      ).toBe(initial.evidenceHeight);
+      expect(
+        current.boundaryBottom,
+        `${vp.label} ${step.name} boundary unclipped`,
+      ).toBeLessThanOrEqual(current.evidenceBottom + 0.5);
+      expect(
+        current.detailLines,
+        `${vp.label} ${step.name} detail on 1 line`,
+      ).toBe(1);
+      expect(
+        current.overflowX,
+        `${vp.label} ${step.name} no horizontal overflow`,
+      ).toBe(false);
     }
 
-    const current = await measureGeometry();
-    expect(current.activeInFieldset, `${step.name} keeps focus`).toBe(true);
-    expect(current.scrollY, `${step.name} ΔscrollY === 0`).toBe(
-      initial.scrollY,
-    );
-    expect(
-      current.evidenceHeight,
-      `${step.name} 0px .evidence height delta`,
-    ).toBe(initial.evidenceHeight);
-    expect(
-      current.boundaryBottom,
-      `${step.name} boundary unclipped`,
-    ).toBeLessThanOrEqual(current.evidenceBottom + 0.5);
-    expect(current.detailLines, `${step.name} detail on 1 line`).toBe(1);
-    expect(current.overflowX, `${step.name} no horizontal overflow`).toBe(
-      false,
-    );
+    await expect(evidence).toBeVisible();
+    await expect(fieldset).toBeVisible();
+    await expect(boundary).toBeVisible();
   }
-
-  await expect(evidence).toBeVisible();
-  await expect(fieldset).toBeVisible();
-  await expect(boundary).toBeVisible();
 
   const noJsContext = await browser.newContext({
     baseURL,
@@ -1002,10 +1024,39 @@ test("EUR/USD volatility chart renders drawn 0.25 threshold line, x-axis scale, 
   });
   expect(thresholdGeometry.offsetRatio).toBeCloseTo(0.625, 2);
 
+  await expect(evidence.locator(".drift-track").first()).toHaveCSS(
+    "border-top-color",
+    "rgb(101, 116, 134)",
+  );
+  await expect(scale).toHaveCSS("border-top-color", "rgb(101, 116, 134)");
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/work/usd-volatility-forecasting/");
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByTestId("drift-threshold-line")).toBeVisible();
+  const mobileThresholds = page.locator(".drift-track-threshold");
+  await expect(mobileThresholds).toHaveCount(4);
+  for (let i = 0; i < 4; i++) {
+    await expect(mobileThresholds.nth(i)).toBeVisible();
+  }
+  const mobileThresholdRatios = await page.evaluate(() => {
+    const tracks = Array.from(document.querySelectorAll(".drift-track"));
+    return tracks.map((track) => {
+      const marker = track.querySelector(".drift-track-threshold")!;
+      const trackBox = track.getBoundingClientRect();
+      const markerBox = marker.getBoundingClientRect();
+      return (
+        (markerBox.left + markerBox.width / 2 - trackBox.left) / trackBox.width
+      );
+    });
+  });
+  expect(mobileThresholdRatios).toHaveLength(4);
+  for (let i = 0; i < mobileThresholdRatios.length; i++) {
+    expect(
+      Math.abs(mobileThresholdRatios[i] - 0.625),
+      `mobile threshold marker ${i} ratio ${mobileThresholdRatios[i]}`,
+    ).toBeLessThanOrEqual(0.025);
+  }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -1134,6 +1185,7 @@ test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI
     const page = await context.newPage();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/work/linkedin-mcp/");
+    await page.evaluate(() => document.fonts.ready);
 
     await expect(page.locator("#evidence-heading")).toHaveText(
       "Job-search MCP tool call",
@@ -1220,6 +1272,7 @@ test("linkedin mcp displays documented search_jobs contract, links Auto Apply AI
     ).toBe(true);
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
     const mobileLinkBox = await link.boundingBox();
     expect(mobileLinkBox).not.toBeNull();
     expect(mobileLinkBox!.height).toBeGreaterThanOrEqual(44);
@@ -1251,6 +1304,7 @@ test("qwen-image lora renders 2x3 mobile stat grid without clipping, reconciles 
     const page = await context.newPage();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/work/qwen-image-lora/");
+    await page.evaluate(() => document.fonts.ready);
 
     const evidence = page.locator("#evidence");
     await expect(evidence.locator("img")).toHaveCount(0);
@@ -1279,8 +1333,12 @@ test("qwen-image lora renders 2x3 mobile stat grid without clipping, reconciles 
     );
     expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(2);
     expect(boxes[1].x).toBeGreaterThanOrEqual(boxes[0].x + boxes[0].width - 1);
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
     expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThanOrEqual(2);
+    expect(boxes[2].x).toBeLessThan(boxes[3].x);
+    expect(boxes[4].y).toBeGreaterThan(boxes[2].y);
     expect(Math.abs(boxes[4].y - boxes[5].y)).toBeLessThanOrEqual(2);
+    expect(boxes[4].x).toBeLessThan(boxes[5].x);
 
     const ddStyles = await modelCard
       .locator(".model-inventory dd")
@@ -1288,10 +1346,14 @@ test("qwen-image lora renders 2x3 mobile stat grid without clipping, reconciles 
       .evaluate((el) => {
         const style = getComputedStyle(el);
         return {
+          sansToken: getComputedStyle(document.documentElement)
+            .getPropertyValue("--sans")
+            .trim(),
           fontFamily: style.fontFamily,
           fontVariantNumeric: style.fontVariantNumeric,
         };
       });
+    expect(ddStyles.sansToken).toBe('"Instrument Sans", system-ui, sans-serif');
     expect(ddStyles.fontFamily).toMatch(/Instrument Sans/i);
     expect(ddStyles.fontVariantNumeric).toBe("tabular-nums");
 
@@ -1403,6 +1465,10 @@ test("solace ai renders two-repository architecture map with honest AI/Chat scop
     }
     await expect(mobileLayer).toContainText(
       "High-fidelity navigation and screens; several screens use sample data or varying integration levels as documented in the mobile repository.",
+    );
+
+    await expect(archMap.locator(".arch-connector")).toHaveText(
+      "Separate repository boundary — no live backend connection in this preview",
     );
 
     const platformLayer = archMap.locator('[data-layer="platform"]');

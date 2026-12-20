@@ -50,8 +50,7 @@ export default function SolaceEvidence() {
       </section>
 
       <p className="arch-connector">
-        <span>Separate repository boundary</span>{" "}
-        <span aria-hidden="true">·</span> <span className="sr-only">—</span>{" "}
+        <span>Separate repository boundary</span> —{" "}
         <span>no live backend connection in this preview</span>
       </p>
 
