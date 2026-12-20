@@ -1,2 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://rayyan-portfolio-mu.vercel.app/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/auto-apply-ai/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/linkedin-mcp/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/medcodex/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/prism/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/qwen-image-lora/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/solace-ai/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/usd-volatility-forecasting/</loc></url>
+  <url><loc>https://rayyan-portfolio-mu.vercel.app/work/veridoc/</loc></url>
+</urlset>

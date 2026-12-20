@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FiArrowDown,
   FiArrowUpRight,
@@ -8,29 +8,115 @@ import {
 } from "react-icons/fi";
 import portrait from "./assets/my-logo.webp";
 import Contact from "./components/contact/contact";
-import { Category, profile, projects, roles, skills } from "./data/profile";
+import {
+  currentRole,
+  education,
+  medCodexEfficiency,
+  profile,
+  recognition,
+  roles,
+  skills,
+} from "./data/profile";
+
+import { workProjects } from "./data/work";
+import WorkCard from "./work/WorkCard";
+import "./work/work.css";
 
 const navigation = [
   ["portfolio", "Work"],
   ["professional-experience", "Experience"],
-  ["experience", "Skills"],
+  ["skills", "Skills"],
   ["contact", "Contact"],
 ];
 
 export default function App() {
-  const [filter, setFilter] = useState<Category>("all");
   const [active, setActive] = useState("");
+  const travelingTo = useRef("");
+  const startNavigation = useRef<((id: string) => void) | null>(null);
   useEffect(() => {
-    const update = () => {
+    // The browser can resolve the initial fragment before React mounts its target.
+    if (window.scrollY === 0 && window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    }
+    let frame = 0;
+    let poll = 0;
+    let peak = 0;
+    const lineFor = () => {
+      const padding = Number.parseFloat(
+        getComputedStyle(document.documentElement).scrollPaddingTop,
+      );
+      return Math.max(160, (Number.isFinite(padding) ? padding : 0) + 24);
+    };
+    const sync = () => {
+      const line = lineFor();
+      const requested = travelingTo.current;
+      const target = requested ? document.getElementById(requested) : null;
+      const top = target?.getBoundingClientRect().top;
+      const reachedBottom =
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 2;
+      if (window.scrollY > peak) peak = window.scrollY;
+      const returnedHome = peak > 80 && window.scrollY < 8;
+      // Hold the clicked section while its top is still below the spy line.
+      // The heading can already be on screen during a slow jump.
+      if (
+        target &&
+        top !== undefined &&
+        top > line &&
+        !returnedHome &&
+        !reachedBottom
+      ) {
+        setActive((current) => (current === requested ? current : requested));
+        return;
+      }
+      travelingTo.current = "";
+      peak = 0;
       const sections = navigation
         .map(([id]) => document.getElementById(id))
         .filter((el): el is HTMLElement => !!el)
-        .filter((el) => el.getBoundingClientRect().top <= 160);
-      setActive(sections[sections.length - 1]?.id ?? "");
+        .filter((el) => el.getBoundingClientRect().top <= line);
+      const next = reachedBottom
+        ? "contact"
+        : (sections[sections.length - 1]?.id ?? "");
+      setActive((current) => (current === next ? current : next));
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    const kick = () => {
+      window.clearInterval(poll);
+      peak = window.scrollY;
+      let ticks = 0;
+      sync();
+      poll = window.setInterval(() => {
+        ticks += 1;
+        if (ticks >= 50) travelingTo.current = "";
+        sync();
+        if (!travelingTo.current) window.clearInterval(poll);
+      }, 100);
+    };
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(sync);
+    };
+    const navigate = (id: string) => {
+      travelingTo.current = id;
+      kick();
+    };
+    startNavigation.current = navigate;
+    const onHash = () => {
+      const id = window.location.hash.slice(1);
+      navigate(navigation.some(([navId]) => navId === id) ? id : "");
+    };
+    if (window.location.hash) onHash();
+    else sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      startNavigation.current = null;
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(poll);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onHash);
+    };
   }, []);
   return (
     <>
@@ -48,6 +134,17 @@ export default function App() {
                 key={id}
                 href={`#${id}`}
                 aria-current={active === id ? "location" : undefined}
+                onClick={(event) => {
+                  if (
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  ) {
+                    startNavigation.current?.(id);
+                  }
+                }}
               >
                 {label}
               </a>
@@ -69,16 +166,17 @@ export default function App() {
               <span className="status-dot" />
               {profile.title}
             </p>
-            <h1 id="hero-name">Rayyan Ahmed</h1>
+            <h1 id="hero-name">{profile.name}</h1>
             <p className="hero-statement">
-              AI systems built for
-              <br />
-              <span>real-world work.</span>
+              I build AI for <span>work that needs checking.</span>
+            </p>
+            <p className="hero-focus">
+              {profile.location.split(",")[0]} · LangGraph, RAG, and evaluation
             </p>
             <p className="hero-description">
-              I turn operational problems into end-to-end agentic AI solutions —
-              connecting models, data, and tools with evaluation, guardrails,
-              and human review.
+              I connect models to records, tools, and review workflows. My
+              projects span medical coding, financial analysis, document
+              extraction, and browser automation.
             </p>
             <div className="hero-actions">
               <a className="button primary" href="#portfolio">
@@ -90,65 +188,31 @@ export default function App() {
             </div>
             <p className="location">
               {profile.location}
-              <span>AI Engineer at Nobility RCM</span>
+              <span>
+                {currentRole.title} at {currentRole.company}
+              </span>
             </p>
           </div>
           <div className="hero-portrait">
             <div className="portrait-frame">
-              <img src={portrait} alt="Rayyan Ahmed" width="600" height="600" />
-            </div>
-            <div className="portrait-caption">
-              <span>Engineering with context.</span>
-              <span>Building with care.</span>
+              <img src={portrait} alt={profile.name} width="600" height="600" />
             </div>
           </div>
           <div className="hero-proof">
             <div>
-              <strong>2+ years</strong>
-              <span>Turning operational problems into AI solutions</span>
+              <strong>{profile.experience}</strong>
+              <span>Engineering and applied AI experience</span>
             </div>
             <div>
-              <strong>~40%</strong>
-              <span>Medical-coding workflow efficiency improvement</span>
+              <strong>~{medCodexEfficiency}</strong>
+              <span>
+                Medical-coding efficiency improvement, as reported in my résumé
+              </span>
             </div>
             <div>
-              <strong>Third prize</strong>
-              <span>Qwen-Image LoRA Training Competition</span>
+              <strong>{recognition.place}</strong>
+              <span>{recognition.title}</span>
             </div>
-          </div>
-        </section>
-        <section
-          id="about"
-          className="section shell about"
-          aria-labelledby="about-title"
-        >
-          <div>
-            <p className="eyebrow">01 / Approach</p>
-            <h2 id="about-title">
-              Beyond the model.
-              <br />
-              The whole system.
-            </h2>
-          </div>
-          <div className="about-copy">
-            <p>
-              I’m a Generative AI Engineer with 2+ years of experience
-              translating business requirements into working systems. My work
-              spans healthcare, mental health, revenue cycle management, medical
-              coding, financial analytics, document intelligence, and browser
-              automation.
-            </p>
-            <p>
-              I design retrieval and data flows, orchestrate agents and tools,
-              integrate cloud and local models, and implement the APIs,
-              evaluation, and human review that make a workflow useful and
-              auditable.
-            </p>
-            <p className="principles">
-              Communication. Ownership. Execution.
-              <br />
-              Collaboration, prioritization, and adaptability.
-            </p>
           </div>
         </section>
         <section
@@ -158,101 +222,41 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">02 / Selected systems</p>
               <h2 id="work-title">Selected work</h2>
+              <p className="work-section-intro">
+                Wellbeing, job search, financial analytics, and medical coding.
+              </p>
             </div>
-            <p>
-              Real operational problems.
-              <br />
-              Thoughtful engineering behind each one.
-            </p>
+            <a className="text-link" href="/work/">
+              Browse all eight projects <FiArrowUpRight aria-hidden="true" />
+            </a>
           </div>
-          <div className="filters" role="group" aria-label="Filter projects">
-            {(
-              [
-                ["all", "All work"],
-                ["healthcare", "Healthcare"],
-                ["finance", "Finance"],
-                ["automation", "Automation"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
+          <div className="featured-work">
+            {workProjects.slice(0, 4).map((project) => (
+              <WorkCard key={project.slug} project={project} featured />
             ))}
           </div>
-          <p className="sr-only" aria-live="polite">
-            {
-              projects.filter((p) => filter === "all" || p.category === filter)
-                .length
-            }{" "}
-            projects shown
-          </p>
-          <div className="projects">
-            {projects
-              .filter((p) => filter === "all" || p.category === filter)
-              .map((project) => (
-                <article
-                  className="project"
-                  key={project.id}
-                  data-project={project.id}
-                >
-                  <div className="project-intro">
-                    <p className="eyebrow">{project.domain}</p>
-                    <h3>{project.name}</h3>
-                    <p className="project-headline">{project.headline}</p>
-                    <ul
-                      className="tags"
-                      aria-label={`${project.name} technologies`}
-                    >
-                      {project.tags.map((tag) => (
-                        <li key={tag}>{tag}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="project-body">
-                    <p>{project.summary}</p>
-                    <p className="outcome">{project.outcome}</p>
-                    <details>
-                      <summary>
-                        Read {project.name} case study{" "}
-                        <FiArrowDown aria-hidden="true" />
-                      </summary>
-                      <div className="case-study">
-                        <h4>The problem</h4>
-                        <p>{project.problem}</p>
-                        <h4>What I built</h4>
-                        <p>{project.architecture}</p>
-                        <h4>Reliability & human review</h4>
-                        <p>{project.safeguards}</p>
-                        {!project.github && (
-                          <p className="private-note">
-                            Private enterprise work. This overview shares the
-                            approach described in my resume; source code and
-                            internal data are not public.
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                    {project.github && (
-                      <a
-                        className="text-link"
-                        href={project.github}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Explore source code{" "}
-                        <FiArrowUpRight aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </article>
+          <div className="work-secondary">
+            <p>Document intelligence, forecasting &amp; model training</p>
+            <div className="work-index-grid">
+              {workProjects.slice(4, 7).map((project) => (
+                <WorkCard key={project.slug} project={project} />
               ))}
+            </div>
+          </div>
+        </section>
+        <section
+          id="about"
+          className="section shell about"
+          aria-labelledby="about-title"
+        >
+          <div>
+            <h2 id="about-title">How I work</h2>
+          </div>
+          <div className="about-copy">
+            {profile.about.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
           </div>
         </section>
         <section
@@ -262,7 +266,6 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">03 / Career</p>
               <h2 id="career-title">Experience, in practice.</h2>
             </div>
             <a className="text-link" href={profile.resume} download>
@@ -271,7 +274,13 @@ export default function App() {
           </div>
           <div className="timeline">
             {roles.map((role) => (
-              <article className="role" key={role.company}>
+              <article
+                className="role"
+                key={role.company}
+                data-current={
+                  role.company === currentRole.company ? true : undefined
+                }
+              >
                 <div className="role-meta">
                   <p>{role.date}</p>
                   <span>{role.location}</span>
@@ -291,28 +300,29 @@ export default function App() {
           <div className="recognition">
             <article>
               <p className="eyebrow">Recognition</p>
-              <h3>Third Prize — Qwen-Image LoRA Training Competition</h3>
-              <p>
-                1.7 GB LoRA · 12,000+ images · 40 categories · single-GPU
-                training.
-              </p>
+              <h3>
+                {recognition.place} — {recognition.title}
+              </h3>
+              <p>{recognition.details}</p>
             </article>
             <article>
               <p className="eyebrow">Education</p>
-              <h3>BS Software Engineering</h3>
-              <p>FAST NUCES Islamabad</p>
-              <p>Aug 2022 — Jun 2026 · Islamabad, Pakistan</p>
+              <h3>{education.degree}</h3>
+              <p>{education.school}</p>
+              <p>
+                {education.date} · {education.location}
+              </p>
             </article>
           </div>
         </section>
+        <div id="experience" aria-hidden="true" />
         <section
-          id="experience"
+          id="skills"
           className="section shell"
           aria-labelledby="skills-title"
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">04 / Toolkit</p>
               <h2 id="skills-title">From orchestration to operations.</h2>
             </div>
             <p>

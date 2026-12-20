@@ -1,0 +1,67 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-12-19-portfolio-redesign-and-fixes.md
+
+- **Repository:** `R:\Repo\react-portfolio`
+- **Branch:** `feat/portfolio-review-fixes` (isolated off `main` at `3bce043`)
+- **Spec:** `docs/portfolio-critical-review.md`
+- **Codebase Map:** `docs/codebase-file-map.md`
+- **Phase Roadmap:** `docs/execution/phase-plan.md`
+
+---
+
+## Baseline Verification (Pre-Implementation)
+
+- `npm run typecheck`: PASS (`0` errors)
+- `npm run format:check`: PASS (`All matched files use Prettier code style!`)
+- `npm run build`: PASS (`35` modules, built in `354ms`)
+- `npm run test:build`: PASS (`1/1`)
+- `npm test`: PASS (`78 passed, 18 skipped, 0 failed` in `1.0m`)
+
+---
+
+## Pre-Flight Conflict Scan (Before Task 1)
+
+### Cross-Task Shared File / Interface Scan
+
+| Task Pair | Shared File / Interface | Producer → Consumer Check | Finding & Ruling |
+| --- | --- | --- | --- |
+| Task 1 ↔ Task 2 | `Icons.tsx`, `src/index.css` | Task 1 exports `IconExternalArrow`, `IconInternalArrow`; Task 2 consumes them in `contact.tsx`. | Clean sequential dependency (`1 → 2`). No conflict. |
+| Task 1 ↔ Task 3 | `src/App.tsx`, `src/work/WorkPage.tsx`, `SkipLink.tsx` | Task 1 introduces `SkipLink.tsx` & updates both pages; Task 3 introduces `SiteHeader`/`SiteFooter`. | Clean sequential dependency (`1 → 3`). `SkipLink` stays a standalone sibling above `SiteHeader`. |
+| Task 1 ↔ Task 5 | `src/work/work.css` (`.case-navigation`) | Task 1 sets `align-items: start`; Task 5 refactors `CaseStudy` layout. | Task 5 must re-run Task 1's mobile pagination test to guard against regressions. |
+| Task 2 ↔ `portfolio.spec.ts` | `contact.tsx` `readOnly` / `aria-disabled` & `"We couldn’t confirm delivery"` | Existing tests assert `toBeFocused()` on submit during sending/timeout and expect `"We couldn’t confirm delivery"`. | **Ruling:** Keep `readOnly` + `aria-disabled` (style `[readOnly]` muted via CSS instead of native `disabled`) to preserve focus retention; update line 308 assertion to `"I couldn’t confirm delivery."`. |
+| Task 3 ↔ Task 4 | `src/App.tsx`, `src/data/work.ts`, `src/work/WorkCard.tsx` | Task 3 touches ONLY header/footer in `App.tsx`, splits `src/data/projects/*.ts`, owns `/work/`; Task 4 owns Home body + `WorkCard.tsx` + `profile.ts`. | Clean separation. Run sequentially (`3 → 4`). |
+| Task 3 ↔ `tests/build/site.test.mjs` | Zero `<script>` invariant on `/work/*` | `site.test.mjs:80` rejects any `<script>` tag on `/work/` or `/work/<slug>/`. | **Ruling:** `SiteHeader`, `SiteFooter`, `ProvenanceBadge`, `CaseStudyMeta`, and all evidence modules in Tasks 5, 6A, 6B, 6C, 7 MUST remain 100% zero-JS HTML + CSS. |
+| Task 4 ↔ `portfolio.spec.ts` | H2 periods (`lines 41,79,355`) & `.hero-focus` (`line 335`) | Plan locks no trailing periods on section H2s and removes duplicate city from `.hero-focus`. | **Ruling:** Update those 4 exact test strings in Task 4 intentionally alongside the copy changes. |
+| Task 5 ↔ Tasks 6A/6B/6C/7 | `CaseStudy` fold (`≥ 80px` evidence body in `1000px`, unclipped mobile title+badge in `844px`) | Later evidence refactors replace `[data-testid="evidence-body"]`. | Re-run Task 5 fold test & Task 1 pagination test at the end of Tasks 6A, 6B, 6C, and 7. |
+| Task 6A ↔ `work.spec.ts` & `sitemap.xml` | USD Volatility display title vs. URL slug | Plan updates display title to `EUR/USD Volatility Forecasting MLOps`. | **Ruling:** Keep slug `/work/usd-volatility-forecasting/` unchanged so `sitemap.xml`, `site.test.mjs`, and external links do not break; update H1/title string in `work.spec.ts:10`. |
+| Task 6B/7 ↔ `work.spec.ts` | Auto Apply `<details>` (`line 128`) & no-JS Prism clicks (`line 151`) | Plan replaces exclusive `<details>` accordions with structured run sheet (Auto Apply) and simultaneous trace (Prism). | **Ruling:** Update `work.spec.ts` assertions in Tasks 6B and 7 to verify zero-JS simultaneous/structured evidence rendering. |
+
+### Single-Task Self-Consistency Scan
+
+| Task | Internal Consistency Check | Status / Ruling |
+| --- | --- | --- |
+| Task 0 | Branch isolation, baseline CI, Task 0 lock table (`docs/codebase-file-map.md` §5). | Clean. Rulings recorded below. |
+| Task 1 | Tests, `SkipLink.tsx`, `Icons.tsx`, CSS updates align. | Clean. Note: `portfolio.spec.ts:136` presses `Tab` which activates `:focus-visible` in Chromium, so switching `.skip-link:focus` → `.skip-link:focus-visible` preserves keyboard tests while stopping programmatic/scroll occlusion. |
+| Task 2 | All 6 Contact states (`idle`/`sending`/`draft`/`success`/`error`/`unconfirmed`) covered; special-char `mailto:` helper tested cleanly. | Clean. |
+| Task 3 | `SiteHeader`/`SiteFooter`/`ProvenanceBadge`/per-slug `src/data/projects/*.ts` + `/work/` mobile fold aligned. | Clean. |
+| Task 4 | Homepage parity (`all-8` default), circular portrait unclipped, mobile height `≤ 6,800px`, cross-links, copy locks aligned. | Clean. |
+| Task 5 | 2-column desktop hero (`CaseStudyMeta`), single pill parent, `#evidence` visible heading, mobile & desktop fold tests aligned. | Clean. |
+| Task 6A | Veridoc (`0px` mobile shift, copy aligned to 3 fields, GitHub link) & EUR/USD Volatility (`0.25` line, scale, Week 1–4 text status, `Prometheus`/`Grafana`) are zero-JS & zero-fabrication. | Clean. |
+| Task 6B | Auto Apply AI structured run sheet (résumé/work-verified labels only) & LinkedIn MCP (`search_jobs` fixture + Auto Apply link) are zero-JS & zero-fabrication. | Clean. |
+| Task 6C | Qwen-Image LoRA (`Third prize` in hero, `2×3` mobile grid, `LoRA`/`DoRA` reconciled, zero placeholder images) & Solace AI (zero-JS layer/surface map, zero fake phone UI, copy cleaned) are zero-JS & zero-fabrication. | Clean. |
+| Task 7 | Prism (`lineage`) & MedCodex (`escalation-gate`) structurally distinct zero-JS simultaneous traces, reading-order fix, `Nobility RCM` hero context, `AI observability` substantiated via résumé. | Clean. |
+| Task 8 | Full CI gate, post-refactor desktop/mobile screenshot capture & visual review, WCAG 2.2 AA axe-core, keyboard/no-JS checks, whole-branch final review + Grok audit. | Clean. |
+
+---
+
+## Task 0 Rulings
+
+- **Ruling 0.1 (Branch Isolation):** Created `feat/portfolio-review-fixes` from `main` (`3bce043`) carrying the current WIP portfolio changes cleanly and committing a baseline snapshot on `feat/portfolio-review-fixes` — leaves `main` untouched while giving every task a clean `BASE..HEAD` diff. Cost if wrong: trivially reversible via `git reset` or deleting the feature branch.
+- **Ruling 0.2 (Unavailable External Assets):** External images not present inside `R:\Repo\react-portfolio` (Qwen Hugging Face showcase PNGs, Solace React Native screenshots, Veridoc Source View capture, USD Grafana screenshot) are locked as `unavailable` in Task 0 rather than fabricated or fetched blindly — Tasks 6A/6C render honest zero-placeholder upgrades with prominent link-outs and explicit tests banning placeholder `<img>` tags. Cost if wrong: dropping real PNG files into `public/work/` later is a trivial additive follow-up.
+- **Ruling 0.3 (Résumé-Grounded Facts):** Kept `rayyanahmed265@yahoo.com`, `Harness Engineering`, `Deep Agents`, exact `OZIBOOK` / `Digital Empowerment Networks` titles, `CAPTCHA/2FA handoff` (Auto Apply AI), and `AI observability` + `audit trail compliance` + manual-drafting-to-review shift (MedCodex) because all are directly verified in `public/Rayyan_Ahmed_AI_Engineer_Resume.pdf`. Cost if wrong: trivial single-string edit if user updates résumé.
+- **Ruling 0.4 (Editorial Defaults Locked):** Applied plan defaults (`all-8` on Home matching `workGroups`, unaccented `Resume`, no trailing periods on section H2s, unified footer `rayyan.ai | © 2026 Rayyan Ahmed | GitHub · LinkedIn · Contact`, hybrid first-person enterprise voice, `EUR/USD` display title keeping `/work/usd-volatility-forecasting/` slug). Cost if wrong: all centralized in `profile.ts`, `SiteFooter.tsx`, and `projects/*.ts`.
+
+---
+
+## Task Execution Log
+
+*(Updated live after every task, review round, and phase Grok bug-finding round)*

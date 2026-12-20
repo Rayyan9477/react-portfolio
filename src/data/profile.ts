@@ -1,4 +1,6 @@
 // Source of truth: Rayyan_Ahmed_AI_Engineer_Resume.docx, November 2026.
+const experience = "2+ years";
+
 export const profile = {
   name: "Rayyan Ahmed",
   title: "Generative AI Engineer",
@@ -8,91 +10,42 @@ export const profile = {
   resume: "/Rayyan_Ahmed_AI_Engineer_Resume.pdf",
   github: "https://github.com/Rayyan9477",
   linkedin: "https://www.linkedin.com/in/rayyan-ahmed9477/",
+  experience,
+  about: [
+    `I’m a Generative AI Engineer with ${experience} of experience translating business requirements into working systems. My work spans healthcare, mental health, revenue cycle management, medical coding, financial analytics, document intelligence, and browser automation.`,
+    "I design retrieval and data flows, orchestrate agents and tools, integrate cloud and local models, and implement the APIs, evaluation, and human review that make a workflow useful and auditable.",
+  ],
 };
-export type Category = "all" | "healthcare" | "finance" | "automation";
-export interface Project {
-  id: string;
-  name: string;
-  category: Exclude<Category, "all">;
-  domain: string;
-  headline: string;
-  summary: string;
-  outcome: string;
-  tags: string[];
-  problem: string;
-  architecture: string;
-  safeguards: string;
-  github?: string;
-}
-export const projects: Project[] = [
-  {
-    id: "medcodex",
-    name: "MedCodex",
-    category: "healthcare",
-    domain: "Healthcare / private enterprise system",
-    headline: "From clinical context to reviewed coding candidates.",
-    summary:
-      "A LangGraph multi-agent workflow that extracts clinical context, proposes ICD-10-CM, CPT, and HCPCS candidates, and validates them against available references.",
-    outcome:
-      "Approximately 40% improvement in medical-coding workflow efficiency.",
-    tags: ["LangGraph", "Multi-agent systems", "AI observability", "LLMOps"],
-    problem:
-      "Move medical-coding teams from manual drafting toward reviewing and refining AI-generated outputs.",
-    architecture:
-      "Clinical context extraction → coding candidates → reference validation → consistency checks, with retry and escalation paths.",
-    safeguards:
-      "Provider-agnostic routing, PHI masking, structured outputs, and audit trails.",
-  },
-  {
-    id: "prism",
-    name: "Prism",
-    category: "finance",
-    domain: "Financial analytics / private enterprise system",
-    headline: "Financial answers grounded in governed data.",
-    summary:
-      "An agentic GenAI platform using Text-to-SQL-grounded RAG and tool calling to produce decision-ready financial insights and reports.",
-    outcome: "Recurring team analysis reduced from hours to minutes.",
-    tags: ["Agentic RAG", "MCP", "SQL-grounded LLMs", "Evaluation"],
-    problem:
-      "Turn recurring financial analysis into an auditable workflow that teams can use to make decisions.",
-    architecture:
-      "Capability-aware routing and tool calling connect grounded retrieval to structured financial outputs. Deterministic calculations are separated from LLM reasoning.",
-    safeguards:
-      "Provenance, evaluation gates, structured outputs, and human review keep analysis auditable and reduce hallucination risk.",
-  },
-  {
-    id: "auto-apply",
-    name: "Auto Apply AI",
-    category: "automation",
-    domain: "Computer-use agents / open source",
-    headline: "Job-search automation with people in control.",
-    summary:
-      "A browser-use agent platform for job discovery, semantic resume matching, ATS scoring, and tailored resume and cover-letter generation.",
-    outcome:
-      "Human-approved application workflows with observable browser automation.",
-    tags: ["Browser Use", "Playwright", "LiteLLM", "AWS Bedrock"],
-    problem:
-      "Bring discovery, matching, document tailoring, and repetitive application steps into one coordinated workflow.",
-    architecture:
-      "Browser Use and Playwright agents are orchestrated with LiteLLM and Bedrock routing, FAISS retrieval, Redis queues, and WebSocket streaming.",
-    safeguards:
-      "Human approval for application workflows and CAPTCHA/2FA handoff keep people involved at consequential steps.",
-    github:
-      "https://github.com/Rayyan9477/AutoApply-AI-Agentic-Browser-Automation-for-Job-Search",
-  },
-];
+
+export const recognition = {
+  place: "Third prize",
+  title: "Qwen-Image LoRA Training Competition",
+  details:
+    "1.7 GB LoRA · 12,000+ images · 40 categories · single-GPU training.",
+};
+
+export const education = {
+  degree: "BS Software Engineering",
+  school: "FAST NUCES Islamabad",
+  date: "Aug 2022 — Jun 2026",
+  location: "Islamabad, Pakistan",
+};
+
+export const medCodexEfficiency = "40%";
+export const currentRole = {
+  title: "AI Engineer",
+  company: "Nobility RCM",
+  location: "Islamabad, Pakistan",
+  date: "Mar 2025 — Present",
+  bullets: [
+    "Design and deliver Generative AI systems for healthcare and RCM: financial analytics, medical coding, grounded question answering, document intelligence, and browser automation.",
+    "Architect LangGraph and MCP workflows with agent state, tool calling, hybrid retrieval, retry logic, evaluation gates, and human review; connect them to governed billing and financial data through FastAPI.",
+    "Engineer cloud and local inference paths with context engineering, provider-aware routing, PHI-aware controls, provenance, and deterministic calculations.",
+  ],
+};
+
 export const roles = [
-  {
-    title: "AI Engineer",
-    company: "Nobility RCM",
-    location: "Islamabad, Pakistan",
-    date: "Mar 2025 — Present",
-    bullets: [
-      "Design and deliver Generative AI systems for healthcare and RCM: financial analytics, medical coding, grounded question answering, document intelligence, and browser automation.",
-      "Architect LangGraph and MCP workflows with agent state, tool calling, hybrid retrieval, retry logic, evaluation gates, and human review; connect them to governed billing and financial data through FastAPI.",
-      "Engineer cloud and local inference paths with context engineering, provider-aware routing, PHI-aware controls, provenance, and deterministic calculations.",
-    ],
-  },
+  currentRole,
   {
     title: "Data Analyst",
     company: "OZIBOOK Tech Solutions",
