@@ -1,11 +1,11 @@
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import {
-  FiArrowDown,
-  FiArrowLeft,
-  FiArrowRight,
-  FiArrowUpRight,
-} from "react-icons/fi";
+  IconAnchorDown,
+  IconExternalArrow,
+} from "../components/chrome/Icons.tsx";
+import SiteFooter from "../components/chrome/SiteFooter.tsx";
+import SiteHeader from "../components/chrome/SiteHeader.tsx";
 import SkipLink from "../components/chrome/SkipLink.tsx";
-import { profile } from "../data/profile.ts";
 import {
   workGroups,
   workPath,
@@ -29,7 +29,7 @@ function WorkIndex() {
         <nav className="work-jumps" aria-label="Project categories">
           {Object.entries(workGroups).map(([id, label]) => (
             <a key={id} href={`#${id}`}>
-              {label} <FiArrowDown aria-hidden="true" />
+              {label} <IconAnchorDown />
             </a>
           ))}
         </nav>
@@ -52,16 +52,16 @@ function WorkIndex() {
         </section>
       ))}
       <section className="work-group shell" aria-labelledby="experiments-title">
-        <h2 id="experiments-title">Earlier experiments</h2>
+        <h2 id="experiments-title">Earlier repositories</h2>
         <div className="other-work">
           <a className="text-link" href="https://github.com/Rayyan9477/ocr-app">
-            OCR App <FiArrowUpRight aria-hidden="true" />
+            OCR App <IconExternalArrow />
           </a>
           <a
             className="text-link"
             href="https://github.com/Rayyan9477/speech_emotion_classification"
           >
-            Speech Emotion Classification <FiArrowUpRight aria-hidden="true" />
+            Speech Emotion Classification <IconExternalArrow />
           </a>
         </div>
       </section>
@@ -93,13 +93,13 @@ function CaseStudy({ project }: { project: WorkProject }) {
         <p className="work-deck">{project.description}</p>
         <nav className="work-jumps" aria-label="On this page">
           <a href="#evidence">
-            Project evidence <FiArrowDown aria-hidden="true" />
+            Project evidence <IconAnchorDown />
           </a>
           <a href="#engineering">
-            Engineering <FiArrowDown aria-hidden="true" />
+            Engineering <IconAnchorDown />
           </a>
           <a href="#sources">
-            Sources <FiArrowDown aria-hidden="true" />
+            Sources <IconAnchorDown />
           </a>
         </nav>
       </header>
@@ -149,7 +149,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
             {project.sources.map(([label, href]) => (
               <li key={href}>
                 <a className="text-link" href={href}>
-                  {label} <FiArrowUpRight aria-hidden="true" />
+                  {label} <IconExternalArrow />
                 </a>
               </li>
             ))}
@@ -188,40 +188,11 @@ export default function WorkPage({ project }: { project?: WorkProject }) {
   return (
     <>
       <SkipLink />
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="wordmark" href="/" aria-label="Rayyan Ahmed home">
-            rayyan<span>.ai</span>
-          </a>
-          <nav aria-label="Main navigation">
-            <a href="/work/" aria-current={project ? undefined : "page"}>
-              Work
-            </a>
-            <a href="/#professional-experience">Experience</a>
-            <a href="/#contact">Contact</a>
-          </nav>
-          <a
-            className="button small header-resume"
-            href={profile.resume}
-            download
-          >
-            Resume <FiArrowDown aria-hidden="true" />
-          </a>
-        </div>
-      </header>
+      <SiteHeader mode="work" />
       <main id="main" tabIndex={-1}>
         {project ? <CaseStudy project={project} /> : <WorkIndex />}
       </main>
-      <footer className="shell site-footer work-footer">
-        <a className="wordmark" href="/" aria-label="Rayyan Ahmed home">
-          rayyan<span>.ai</span>
-        </a>
-        <div>
-          <a href={profile.github}>GitHub</a>
-          <a href={profile.linkedin}>LinkedIn</a>
-          <a href="/#contact">Contact</a>
-        </div>
-      </footer>
+      <SiteFooter mode="work" />
     </>
   );
 }

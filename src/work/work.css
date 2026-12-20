@@ -82,8 +82,7 @@
   margin-top: 16px;
 }
 
-.work-meta,
-.evidence-label {
+.work-meta {
   font: 500 0.73rem/1.65 var(--mono);
   color: var(--accent);
 }
@@ -271,6 +270,7 @@
 .work-group {
   padding-block: clamp(26px, 5vw, 60px);
   border-top: 1px solid var(--line);
+  scroll-margin-top: 0;
 }
 
 .work-group .work-index-grid {
@@ -281,15 +281,10 @@
   margin-bottom: 22px;
 }
 
-.other-work,
-.work-footer > div {
+.other-work {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 24px;
-}
-
-.work-footer a:hover {
-  color: var(--accent);
 }
 
 .case-body {
@@ -417,11 +412,29 @@
   font-size: clamp(2rem, 5vw, 3.1rem);
 }
 
-.evidence-label {
-  padding: 4px 9px;
+.provenance-badge {
+  font: 500 0.73rem/1.65 var(--mono);
+  padding: 4px 10px;
+  border: 1px solid transparent;
   border-radius: 4px;
-  color: var(--proof-ink);
-  background: var(--proof-wash);
+}
+
+.provenance-badge[data-provenance="published"] {
+  background: #103229;
+  border-color: #34d399;
+  color: #d1fae5;
+}
+
+.provenance-badge[data-provenance="synthetic"] {
+  background: #2e2414;
+  border-color: #eab308;
+  color: #fef08a;
+}
+
+.provenance-badge[data-provenance="illustrative"] {
+  background: #1c2541;
+  border-color: #93c5fd;
+  color: #dbeafe;
 }
 
 .document-proof {
@@ -665,8 +678,66 @@
     min-height: 165px;
   }
 
+  .work-hero {
+    padding-block: 22px 20px;
+  }
+
+  .work-hero h1 {
+    margin-block: 8px 10px;
+    font-size: clamp(2.4rem, 10vw, 3.2rem);
+  }
+
+  .work-deck {
+    font-size: 0.96rem;
+    line-height: 1.5;
+  }
+
   .work-jumps {
-    gap: 4px 15px;
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .work-jumps a {
+    min-height: 36px;
+    padding: 6px 11px;
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    gap: 5px;
+  }
+
+  .work-jumps a svg {
+    width: 0.9em;
+    height: 0.9em;
+  }
+
+  .work-group {
+    padding-block: 20px;
+  }
+
+  .work-group h2 {
+    font-size: 1.75rem;
+    margin-bottom: 14px;
+  }
+
+  .work-card-copy {
+    padding: 16px;
+  }
+
+  .work-card-copy h3 {
+    margin-block: 6px;
+    font-size: 1.55rem;
+  }
+
+  .work-card-copy > p:not(.work-meta) {
+    font-size: 0.9rem;
+    line-height: 1.48;
+  }
+
+  .work-card-copy .tags {
+    margin-top: 12px;
   }
 
   .drift-figure li {

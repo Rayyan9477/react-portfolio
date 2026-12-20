@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  FiArrowDown,
-  FiArrowUpRight,
-  FiGithub,
-  FiLinkedin,
-  FiMail,
-} from "react-icons/fi";
+import { FiArrowDown, FiArrowUpRight } from "react-icons/fi";
 import portrait from "./assets/my-logo.webp";
+import SiteFooter from "./components/chrome/SiteFooter";
+import SiteHeader from "./components/chrome/SiteHeader";
 import SkipLink from "./components/chrome/SkipLink";
 import Contact from "./components/contact/contact";
 import {
@@ -122,42 +118,11 @@ export default function App() {
   return (
     <>
       <SkipLink />
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="wordmark" href="#home" aria-label="Rayyan Ahmed home">
-            rayyan<span>.ai</span>
-          </a>
-          <nav aria-label="Main navigation">
-            {navigation.map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                aria-current={active === id ? "location" : undefined}
-                onClick={(event) => {
-                  if (
-                    event.button === 0 &&
-                    !event.metaKey &&
-                    !event.ctrlKey &&
-                    !event.shiftKey &&
-                    !event.altKey
-                  ) {
-                    startNavigation.current?.(id);
-                  }
-                }}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <a
-            className="button small header-resume"
-            href={profile.resume}
-            download
-          >
-            Resume <FiArrowDown aria-hidden="true" />
-          </a>
-        </div>
-      </header>
+      <SiteHeader
+        mode="home"
+        activeSection={active}
+        onNavigate={(id) => startNavigation.current?.(id)}
+      />
       <main id="main" tabIndex={-1}>
         <section id="home" className="hero shell" aria-labelledby="hero-name">
           <div className="hero-copy">
@@ -346,33 +311,7 @@ export default function App() {
         </section>
         <Contact />
       </main>
-      <footer className="shell site-footer">
-        <a className="wordmark" href="#home">
-          rayyan<span>.ai</span>
-        </a>
-        <p>© {new Date().getFullYear()} Rayyan Ahmed</p>
-        <div className="socials">
-          <a
-            href={profile.github}
-            aria-label="GitHub"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FiGithub />
-          </a>
-          <a
-            href={profile.linkedin}
-            aria-label="LinkedIn"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FiLinkedin />
-          </a>
-          <a href={`mailto:${profile.email}`} aria-label="Email Rayyan">
-            <FiMail />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter mode="home" />
     </>
   );
 }

@@ -637,17 +637,21 @@ form .button {
   color: var(--muted);
   font-size: 0.75rem;
 }
-.socials {
+.footer-links {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
 }
-.socials a {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.footer-links a:hover {
+  color: var(--accent);
 }
 @media (max-width: 1000px) {
   .shell {
@@ -762,10 +766,14 @@ form .button {
   }
   .site-footer {
     flex-wrap: wrap;
+    gap: 12px 20px;
   }
   .site-footer p {
     order: 3;
     width: 100%;
+  }
+  .footer-links {
+    gap: 4px 16px;
   }
   .eyebrow {
     font-size: 0.65rem;

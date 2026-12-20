@@ -218,3 +218,255 @@ test("mobile case pagination labels align on the same top baseline", async ({
     expect(Math.abs(prevBox!.y - nextBox!.y)).toBeLessThanOrEqual(1);
   }
 });
+
+test("header and footer match identically across home, work index, and all eight case studies", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const routes = [
+    { path: "/", mode: "home" as const },
+    { path: "/work/", mode: "work" as const },
+    ...cases.map(([slug]) => ({
+      path: `/work/${slug}/`,
+      mode: "work" as const,
+    })),
+  ];
+
+  for (const { path, mode } of routes) {
+    await page.goto(path);
+    const header = page.locator("header.site-header");
+    const nav = header.getByRole("navigation", { name: "Main navigation" });
+    const navLinks = nav.getByRole("link");
+    await expect(navLinks).toHaveText([
+      "Work",
+      "Experience",
+      "Skills",
+      "Contact",
+    ]);
+
+    if (mode === "home") {
+      await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute(
+        "href",
+        "#portfolio",
+      );
+      await expect(
+        nav.getByRole("link", { name: "Experience" }),
+      ).toHaveAttribute("href", "#professional-experience");
+      await expect(nav.getByRole("link", { name: "Skills" })).toHaveAttribute(
+        "href",
+        "#skills",
+      );
+      await expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute(
+        "href",
+        "#contact",
+      );
+      await expect(
+        header.getByRole("link", { name: "Rayyan Ahmed home" }),
+      ).toHaveAttribute("href", "#home");
+    } else {
+      await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute(
+        "href",
+        "/work/",
+      );
+      await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(
+        nav.getByRole("link", { name: "Experience" }),
+      ).toHaveAttribute("href", "/#professional-experience");
+      await expect(nav.getByRole("link", { name: "Skills" })).toHaveAttribute(
+        "href",
+        "/#skills",
+      );
+      await expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute(
+        "href",
+        "/#contact",
+      );
+      await expect(
+        header.getByRole("link", { name: "Rayyan Ahmed home" }),
+      ).toHaveAttribute("href", "/");
+    }
+
+    const resume = header.getByRole("link", { name: "Resume" });
+    await expect(resume).toHaveAttribute(
+      "href",
+      "/Rayyan_Ahmed_AI_Engineer_Resume.pdf",
+    );
+    await expect(resume).toHaveAttribute("download", "");
+    await expect(resume.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+
+    const footer = page.locator("footer.site-footer");
+    await expect(
+      footer.getByRole("link", { name: "Rayyan Ahmed home" }),
+    ).toHaveAttribute("href", mode === "home" ? "#home" : "/");
+    await expect(footer.getByText("© 2026 Rayyan Ahmed")).toBeVisible();
+    const github = footer.getByRole("link", { name: "GitHub", exact: true });
+    await expect(github).toHaveAttribute(
+      "href",
+      "https://github.com/Rayyan9477",
+    );
+    await expect(github).toHaveAttribute("target", "_blank");
+    await expect(github).toHaveAttribute("rel", "noopener noreferrer");
+    const linkedin = footer.getByRole("link", {
+      name: "LinkedIn",
+      exact: true,
+    });
+    await expect(linkedin).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/in/rayyan-ahmed9477/",
+    );
+    await expect(linkedin).toHaveAttribute("target", "_blank");
+    await expect(linkedin).toHaveAttribute("rel", "noopener noreferrer");
+    const contact = footer.getByRole("link", { name: "Contact", exact: true });
+    await expect(contact).toHaveAttribute(
+      "href",
+      mode === "home" ? "#contact" : "/#contact",
+    );
+  }
+});
+
+test("provenance badge styles map strictly to epistemic type across all eight projects", async ({
+  page,
+}) => {
+  const expected: Record<
+    string,
+    {
+      type: "published" | "synthetic" | "illustrative";
+      bg: string;
+      border: string;
+      color: string;
+    }
+  > = {
+    "qwen-image-lora": {
+      type: "published",
+      bg: "rgb(16, 50, 41)",
+      border: "rgb(52, 211, 153)",
+      color: "rgb(209, 250, 229)",
+    },
+    prism: {
+      type: "synthetic",
+      bg: "rgb(46, 36, 20)",
+      border: "rgb(234, 179, 8)",
+      color: "rgb(254, 240, 138)",
+    },
+    medcodex: {
+      type: "synthetic",
+      bg: "rgb(46, 36, 20)",
+      border: "rgb(234, 179, 8)",
+      color: "rgb(254, 240, 138)",
+    },
+    veridoc: {
+      type: "synthetic",
+      bg: "rgb(46, 36, 20)",
+      border: "rgb(234, 179, 8)",
+      color: "rgb(254, 240, 138)",
+    },
+    "usd-volatility-forecasting": {
+      type: "synthetic",
+      bg: "rgb(46, 36, 20)",
+      border: "rgb(234, 179, 8)",
+      color: "rgb(254, 240, 138)",
+    },
+    "solace-ai": {
+      type: "illustrative",
+      bg: "rgb(28, 37, 65)",
+      border: "rgb(147, 197, 253)",
+      color: "rgb(219, 234, 254)",
+    },
+    "auto-apply-ai": {
+      type: "illustrative",
+      bg: "rgb(28, 37, 65)",
+      border: "rgb(147, 197, 253)",
+      color: "rgb(219, 234, 254)",
+    },
+    "linkedin-mcp": {
+      type: "illustrative",
+      bg: "rgb(28, 37, 65)",
+      border: "rgb(147, 197, 253)",
+      color: "rgb(219, 234, 254)",
+    },
+  };
+
+  for (const [slug] of cases) {
+    const spec = expected[slug];
+    await page.goto(`/work/${slug}/`);
+    const badge = page.locator("#evidence .provenance-badge");
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveAttribute("data-provenance", spec.type);
+    await expect(badge).toHaveCSS("background-color", spec.bg);
+    await expect(badge).toHaveCSS("border-top-color", spec.border);
+    await expect(badge).toHaveCSS("color", spec.color);
+  }
+});
+
+test("mobile work index fits first complete Solace AI card above fold and states an engineering decision", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/");
+
+  const solaceCard = page.locator('.work-card[data-project="solace-ai"]');
+  await expect(solaceCard).toBeVisible();
+  await expect(solaceCard).toContainText("Public repository");
+  await expect(solaceCard).not.toContainText("Public project");
+  await expect(solaceCard).toContainText(
+    "separating mood check-ins, journaling, and chat",
+  );
+  const tags = solaceCard.getByRole("list", { name: "Technology" });
+  await expect(tags).toBeVisible();
+  const cardBox = await solaceCard.boundingBox();
+  const tagsBox = await tags.boundingBox();
+  expect(cardBox).not.toBeNull();
+  expect(tagsBox).not.toBeNull();
+  expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(844);
+  expect(tagsBox!.y + tagsBox!.height).toBeLessThanOrEqual(844);
+
+  await expect(
+    page.locator('#enterprise .work-card[data-project="veridoc"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Earlier repositories" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Earlier experiments" }),
+  ).toHaveCount(0);
+});
+
+test("navigating to Skills or Contact from /work/ lands clear below mobile header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/");
+
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Skills", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#skills$/);
+  await expect
+    .poll(async () => {
+      const headerBox = await page.locator("header.site-header").boundingBox();
+      const titleBox = await page.locator("#skills-title").boundingBox();
+      return titleBox && headerBox
+        ? titleBox.y - (headerBox.y + headerBox.height)
+        : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+
+  await page.goto("/work/");
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Contact", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#contact$/);
+  await expect
+    .poll(async () => {
+      const headerBox = await page.locator("header.site-header").boundingBox();
+      const headingBox = await page.locator("#contact h2").boundingBox();
+      return headingBox && headerBox
+        ? headingBox.y - (headerBox.y + headerBox.height)
+        : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+});

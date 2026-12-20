@@ -1,4 +1,5 @@
 import { type WorkProject } from "../data/work.ts";
+import ProvenanceBadge from "./ProvenanceBadge.tsx";
 
 const drift = [
   { week: "Week 1", score: 8 },
@@ -22,7 +23,10 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
         <div>
           <h2 id="evidence-heading">{project.proof}</h2>
         </div>
-        <p className="evidence-label">{project.proofLabel}</p>
+        <ProvenanceBadge
+          type={project.provenanceType}
+          label={project.proofLabel}
+        />
       </header>
 
       {evidence.kind === "sequence" && (
