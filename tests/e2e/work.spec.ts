@@ -197,3 +197,24 @@ test("case navigation follows the same visual and keyboard order", async ({
     ).toBe(true);
   }
 });
+
+test("mobile case pagination labels align on the same top baseline", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const slug of ["qwen-image-lora", "veridoc"]) {
+    await page.goto(`/work/${slug}/`);
+    const navigation = page.getByRole("navigation", { name: "Case studies" });
+    const prevLabel = navigation
+      .getByRole("link", { name: /Previous case/ })
+      .locator("span");
+    const nextLabel = navigation
+      .getByRole("link", { name: /Next case/ })
+      .locator("span");
+    const prevBox = await prevLabel.boundingBox();
+    const nextBox = await nextLabel.boundingBox();
+    expect(prevBox).not.toBeNull();
+    expect(nextBox).not.toBeNull();
+    expect(Math.abs(prevBox!.y - nextBox!.y)).toBeLessThanOrEqual(1);
+  }
+});

@@ -4,6 +4,7 @@ import {
   FiArrowRight,
   FiArrowUpRight,
 } from "react-icons/fi";
+import SkipLink from "../components/chrome/SkipLink.tsx";
 import { profile } from "../data/profile.ts";
 import {
   workGroups,
@@ -186,9 +187,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
 export default function WorkPage({ project }: { project?: WorkProject }) {
   return (
     <>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
+      <SkipLink />
       <header className="site-header">
         <div className="shell header-inner">
           <a className="wordmark" href="/" aria-label="Rayyan Ahmed home">

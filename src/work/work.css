@@ -334,7 +334,7 @@
   padding-block: 24px 48px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  align-items: start;
   gap: 8px;
 }
 
@@ -342,7 +342,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: flex-start;
   line-height: 1.2;
   padding-block: 10px;

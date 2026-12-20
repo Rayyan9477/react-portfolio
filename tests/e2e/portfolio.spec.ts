@@ -492,3 +492,64 @@ test("a denied clipboard leaves the address uncopied and adds no alert", async (
   await expect(page.getByRole("status")).toHaveCount(1);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("skip link stays hidden when scrolled on mobile and reveals only on keyboard focus", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const skipLink = page.locator(".skip-link");
+  for (const id of ["#portfolio", "#skills", "#contact"]) {
+    await page.locator(id).evaluate((section) => section.scrollIntoView());
+    const box = await skipLink.boundingBox();
+    expect(box === null || box.y + box.height <= 0 || box.height <= 1).toBe(
+      true,
+    );
+  }
+
+  // Trigger programmatic focus (without keyboard focus-visible modality).
+  await page.locator("#contact h2").click();
+  await skipLink.evaluate((el) =>
+    (el as HTMLElement).focus({ preventScroll: true }),
+  );
+  await expect(skipLink).toBeFocused();
+  const focusedBox = await skipLink.boundingBox();
+  expect(focusedBox === null || focusedBox.height <= 1).toBe(true);
+
+  const contactLinks = await page
+    .locator('#contact a[href^="mailto:"], #contact a[href*="linkedin"]')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const rect = link.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+        };
+      }),
+    );
+  if (focusedBox) {
+    for (const link of contactLinks) {
+      const overlaps =
+        focusedBox.x < link.right &&
+        focusedBox.x + focusedBox.width > link.left &&
+        focusedBox.y < link.bottom &&
+        focusedBox.y + focusedBox.height > link.top;
+      expect(overlaps).toBe(false);
+    }
+  }
+
+  // Reload at the top and verify keyboard Tab reveals the skip link and Enter focuses #main.
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  const tabBox = await skipLink.boundingBox();
+  expect(tabBox).not.toBeNull();
+  expect(tabBox!.height).toBeGreaterThanOrEqual(40);
+  expect(tabBox!.y).toBeLessThanOrEqual(60);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});

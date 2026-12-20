@@ -7,6 +7,7 @@ import {
   FiMail,
 } from "react-icons/fi";
 import portrait from "./assets/my-logo.webp";
+import SkipLink from "./components/chrome/SkipLink";
 import Contact from "./components/contact/contact";
 import {
   currentRole,
@@ -120,9 +121,7 @@ export default function App() {
   }, []);
   return (
     <>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
+      <SkipLink />
       <header className="site-header">
         <div className="shell header-inner">
           <a className="wordmark" href="#home" aria-label="Rayyan Ahmed home">

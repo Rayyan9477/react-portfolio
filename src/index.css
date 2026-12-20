@@ -212,16 +212,28 @@ nav a[aria-current] {
 }
 .skip-link {
   position: fixed;
+  top: 8px;
+  left: 8px;
   z-index: 100;
-  top: 10px;
-  left: 16px;
-  transform: translateY(-160%);
-  background: var(--accent);
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  clip-path: none;
+  overflow: visible;
+  background: #82e6c4;
   color: #0b1018;
   padding: 12px 20px;
-}
-.skip-link:focus {
-  transform: translateY(0);
+  border-radius: 8px;
+  font-weight: 600;
 }
 .hero {
   padding-top: clamp(36px, 4.5vw, 65px);
@@ -373,7 +385,7 @@ nav a[aria-current] {
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   min-height: 44px;
   font-size: 0.85rem;
   color: var(--accent);
