@@ -64,4 +64,10 @@
 
 ## Task Execution Log
 
-*(Updated live after every task, review round, and phase Grok bug-finding round)*
+- **Task 1:** complete (commits `8dbff66..ee29de3`, review clean — `SkipLink.tsx`, `Icons.tsx`, `.skip-link:focus-visible`, `.text-link` `6px` gap, `.case-navigation` `align-items: start`; TDD RED 2/2 -> GREEN 2/2; `typecheck`/`format:check`/`build`/`test:build` PASS).
+  - *Tracked finding (pre-existing, outside Task 1 scope):* Late Google Fonts `woff2` swap shifts `#professional-experience` past `lineFor()` (`162px`) in `src/App.tsx:45-83`, causing intermittent `aria-current="location"` flicker in `portfolio.spec.ts:348` under 8-worker load. **Route to Task 4** (Homepage `App.tsx` owner) to make scroll-spy resilient to font-swap layout shifts.
+  - *Task 1 minor (deferred):* `.skip-link:focus-visible` outline offset `(0,0)` + `white-space: normal` (addressed in `04c023d`), `IconBaseProps` in `Icons.tsx`, tighter skip-link width/clip-path assertions.
+- **Task 2:** complete (commits `ee29de3..563ef12`, fix round 1/5 `563ef12..04c023d` — 2 addressed, 0 open; review clean).
+  - *Grok Phase 1 Bug-Finding Round (`grok-4.7` on `8dbff66..563ef12`):* 0 Critical, 1 Important (`updateText`/email `onChange` resetting `error`/`unconfirmed` to `idle` on any keystroke), 2 Minor. Fixed in `04c023d` and confirmed ADDRESSED by scoped re-reviewer.
+  - *Task 2 minor (deferred):* `.field-label` label click-target width; long-draft timeout (`!draftFits`) button order (per spec); `IconBaseProps` in `Icons.tsx`.
+- **Phase 1:** complete — documented in `docs/execution/phase-1-report.md`.
