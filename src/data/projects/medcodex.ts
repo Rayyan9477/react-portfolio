@@ -47,5 +47,5 @@ export const medcodex: WorkProject = {
   boundary:
     "The note is fictional and contains no patient records. The reported figure describes workflow efficiency. Clinical correctness was outside the scope of this portfolio example.",
   stack: ["LangGraph", "Structured outputs", "AI observability"],
-  sources: [["Résumé summary (PDF)", profile.resume]],
+  sources: [["Resume summary (PDF)", profile.resume]],
 };

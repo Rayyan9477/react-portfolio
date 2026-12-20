@@ -1,6 +1,7 @@
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import {
   IconAnchorDown,
+  IconDownload,
   IconExternalArrow,
 } from "../components/chrome/Icons.tsx";
 import SiteFooter from "../components/chrome/SiteFooter.tsx";
@@ -69,39 +70,97 @@ function WorkIndex() {
   );
 }
 
+function CaseSourceLink({
+  label,
+  href,
+  className,
+}: {
+  label: string;
+  href: string;
+  className: string;
+}) {
+  if (href.startsWith("https://")) {
+    return (
+      <a
+        className={className}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {label} <IconExternalArrow />
+      </a>
+    );
+  }
+  return (
+    <a className={className} href={href} download>
+      {label} <IconDownload />
+    </a>
+  );
+}
+
 function CaseStudy({ project }: { project: WorkProject }) {
   const index = workProjects.indexOf(project);
   const previous =
     workProjects[(index + workProjects.length - 1) % workProjects.length];
   const next = workProjects[(index + 1) % workProjects.length];
+  const [primaryLabel, primaryHref] = project.sources[0];
 
   return (
     <article className="work-case">
       <header className="work-hero shell">
-        <nav className="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a>
-          <span aria-hidden="true">/</span>
-          <a href="/work/">Work</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{project.name}</span>
-        </nav>
-        <p className="work-meta">
-          {project.domain} <span aria-hidden="true">·</span>{" "}
-          <strong>{project.status}</strong>
-        </p>
-        <h1>{project.name}</h1>
-        <p className="work-deck">{project.description}</p>
-        <nav className="work-jumps" aria-label="On this page">
-          <a href="#evidence">
-            Project evidence <IconAnchorDown />
-          </a>
-          <a href="#engineering">
-            Engineering <IconAnchorDown />
-          </a>
-          <a href="#sources">
-            Sources <IconAnchorDown />
-          </a>
-        </nav>
+        <div className="case-hero-main">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="/work/">Work</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{project.name}</span>
+          </nav>
+          <p className="work-meta">
+            {project.domain} <span aria-hidden="true">·</span>{" "}
+            <strong>{project.status}</strong>
+          </p>
+          <h1>{project.name}</h1>
+          <p className="work-deck">{project.description}</p>
+          <nav className="work-jumps" aria-label="On this page">
+            <a href="#evidence">
+              Evidence <IconAnchorDown />
+            </a>
+            <a href="#engineering">
+              Engineering <IconAnchorDown />
+            </a>
+            <a href="#sources">
+              Sources <IconAnchorDown />
+            </a>
+          </nav>
+        </div>
+        <aside
+          className="case-hero-meta"
+          data-testid="case-hero-meta"
+          aria-label="Project details"
+        >
+          <dl className="case-meta-list">
+            <div className="case-meta-row">
+              <dt>Context</dt>
+              <dd>{project.contextLabel}</dd>
+            </div>
+            <div className="case-meta-row" data-testid="case-stack-pills">
+              <dt>Stack</dt>
+              <dd>
+                <ul className="tags" aria-label="Technology">
+                  {project.stack.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+          <CaseSourceLink
+            label={primaryLabel}
+            href={primaryHref}
+            className="button small case-primary-source"
+          />
+        </aside>
       </header>
       <div className="shell case-body">
         <section className="case-problem" aria-labelledby="problem-heading">
@@ -127,17 +186,12 @@ function CaseStudy({ project }: { project: WorkProject }) {
             <div>
               <h3>
                 {project.status === "Private enterprise work"
-                  ? "Résumé-reported outcome"
+                  ? "Reported outcome"
                   : "Scope & outcome"}
               </h3>
               <p>{project.result}</p>
             </div>
           </div>
-          <ul className="tags" aria-label="Technology">
-            {project.stack.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
         </section>
         <section
           id="sources"
@@ -148,9 +202,11 @@ function CaseStudy({ project }: { project: WorkProject }) {
           <ul>
             {project.sources.map(([label, href]) => (
               <li key={href}>
-                <a className="text-link" href={href}>
-                  {label} <IconExternalArrow />
-                </a>
+                <CaseSourceLink
+                  label={label}
+                  href={href}
+                  className="text-link"
+                />
               </li>
             ))}
           </ul>

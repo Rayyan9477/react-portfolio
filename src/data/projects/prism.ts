@@ -48,5 +48,5 @@ export const prism: WorkProject = {
   boundary:
     "The example uses fictional invoice counts. The résumé provides the project description and reported outcome.",
   stack: ["Agentic RAG", "SQL", "MCP", "Evaluation"],
-  sources: [["Résumé summary (PDF)", profile.resume]],
+  sources: [["Resume summary (PDF)", profile.resume]],
 };

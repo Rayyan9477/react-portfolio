@@ -482,3 +482,166 @@ test("navigating to Skills or Contact from /work/ lands clear below mobile heade
     })
     .toBeGreaterThanOrEqual(0);
 });
+
+test("all eight case studies surface hero metadata, primary CTA, and evidence body on desktop and unclipped badge on mobile", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+
+  const expectedContext: Record<string, string> = {
+    "solace-ai": "Public repository",
+    "auto-apply-ai": "Public repository",
+    prism: "AI Engineer · Nobility RCM",
+    medcodex: "AI Engineer · Nobility RCM",
+    veridoc: "Open source",
+    "usd-volatility-forecasting": "Open source",
+    "qwen-image-lora": "Third prize · Qwen-Image LoRA Training Competition",
+    "linkedin-mcp": "Open source",
+  };
+
+  for (const [slug] of cases) {
+    const isPdf = slug === "prism" || slug === "medcodex";
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/work/${slug}/`);
+    await page.evaluate(() => document.fonts.ready);
+
+    const meta = page.getByTestId("case-hero-meta");
+    await expect(meta, `${slug} desktop meta`).toBeVisible();
+    await expect(meta, `${slug} desktop context`).toContainText(
+      expectedContext[slug],
+    );
+    await expect(
+      meta.getByTestId("case-stack-pills"),
+      `${slug} desktop stack pills`,
+    ).toBeVisible();
+    const primaryCta = meta.locator(".case-primary-source");
+    await expect(primaryCta, `${slug} desktop primary CTA`).toBeVisible();
+    if (isPdf) {
+      await expect(primaryCta).toHaveText(/Resume summary \(PDF\)/);
+      await expect(primaryCta).toHaveAttribute("download", "");
+      await expect(
+        page.locator("#engineering").getByRole("heading", {
+          level: 3,
+          name: "Reported outcome",
+        }),
+      ).toBeVisible();
+    } else {
+      await expect(primaryCta).toHaveAttribute("href", /^https:\/\//);
+      await expect(primaryCta).toHaveAttribute("target", "_blank");
+      await expect(primaryCta).toHaveAttribute("rel", "noopener noreferrer");
+    }
+
+    const metaBox = await meta.boundingBox();
+    expect(metaBox, `${slug} desktop meta box`).not.toBeNull();
+    expect(
+      metaBox!.y + metaBox!.height,
+      `${slug} desktop meta bottom <= 1000`,
+    ).toBeLessThanOrEqual(1000);
+
+    const evidenceBody = page.getByTestId("evidence-body");
+    await expect(evidenceBody, `${slug} desktop evidence body`).toBeVisible();
+    const evidenceBodyBox = await evidenceBody.boundingBox();
+    expect(evidenceBodyBox, `${slug} desktop evidence body box`).not.toBeNull();
+    expect(
+      evidenceBodyBox!.y,
+      `${slug} desktop evidence body top <= 920`,
+    ).toBeLessThanOrEqual(920);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/work/${slug}/`);
+    await page.evaluate(() => document.fonts.ready);
+
+    const heading = page.locator("#evidence-heading");
+    const badge = page.locator("#evidence .provenance-badge");
+    await expect(heading, `${slug} mobile evidence heading`).toBeVisible();
+    await expect(badge, `${slug} mobile provenance badge`).toBeVisible();
+
+    const headingBox = await heading.boundingBox();
+    const badgeBox = await badge.boundingBox();
+    expect(headingBox, `${slug} mobile heading box`).not.toBeNull();
+    expect(badgeBox, `${slug} mobile badge box`).not.toBeNull();
+    expect(
+      headingBox!.y + headingBox!.height,
+      `${slug} mobile #evidence-heading bottom <= 844`,
+    ).toBeLessThanOrEqual(844);
+    expect(
+      badgeBox!.y + badgeBox!.height,
+      `${slug} mobile .provenance-badge bottom <= 844`,
+    ).toBeLessThanOrEqual(844);
+    expect(
+      badgeBox!.y,
+      `${slug} mobile badge sits below heading`,
+    ).toBeGreaterThanOrEqual(headingBox!.y + headingBox!.height - 1);
+  }
+});
+
+test("case study jump links match visible landmarks and tech pills stay in case-hero-meta across breakpoints", async ({
+  page,
+}) => {
+  for (const width of [1440, 390]) {
+    const height = width === 1440 ? 1000 : 844;
+    await page.setViewportSize({ width, height });
+    await page.goto("/work/qwen-image-lora/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const jumps = page.getByRole("navigation", { name: "On this page" });
+    await expect(jumps.getByRole("link")).toHaveText([
+      "Evidence",
+      "Engineering",
+      "Sources",
+    ]);
+    await expect(page.locator("#evidence .evidence-kicker")).toHaveText(
+      "Evidence",
+    );
+
+    await expect(
+      page.locator(
+        '[data-testid="case-hero-meta"] [data-testid="case-stack-pills"]',
+      ),
+    ).toHaveCount(1);
+    await expect(page.locator("#engineering .tags")).toHaveCount(0);
+
+    const sourceLinks = page.locator("#sources a.text-link");
+    const count = await sourceLinks.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await expect(sourceLinks.nth(i)).toHaveAttribute("target", "_blank");
+      await expect(sourceLinks.nth(i)).toHaveAttribute(
+        "rel",
+        "noopener noreferrer",
+      );
+      await expect(
+        sourceLinks.nth(i).locator('svg[aria-hidden="true"]'),
+      ).toHaveCount(1);
+    }
+  }
+
+  // Mobile jump link scroll clearance
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/usd-volatility-forecasting/");
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const [label, target] of [
+    ["Evidence", "#evidence"],
+    ["Engineering", "#engineering"],
+    ["Sources", "#sources"],
+  ] as const) {
+    await page
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("link", { name: label, exact: true })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${target}$`));
+    await expect
+      .poll(async () => {
+        const headerBox = await page
+          .locator("header.site-header")
+          .boundingBox();
+        const sectionBox = await page.locator(target).boundingBox();
+        return sectionBox && headerBox
+          ? sectionBox.y - (headerBox.y + headerBox.height)
+          : -1;
+      })
+      .toBeGreaterThanOrEqual(0);
+  }
+});
