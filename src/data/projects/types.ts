@@ -15,7 +15,8 @@ export type ProjectStatus =
 export type Step = { label: string; value: string; detail: string };
 
 export type Evidence =
-  | { kind: "sequence"; steps: Step[] }
+  | { kind: "lineage-trace" }
+  | { kind: "escalation-gate" }
   | { kind: "run-sheet" }
   | {
       kind: "document";

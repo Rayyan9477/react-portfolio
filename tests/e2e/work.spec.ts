@@ -136,18 +136,72 @@ test("no JavaScript is needed to read a case or its evidence", async ({
   });
   try {
     const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/");
     await page.getByRole("link", { name: "project case studies" }).click();
     await page.getByRole("link", { name: "Prism", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Prism", level: 1 }),
     ).toBeVisible();
-    await page.getByText("Calculation", { exact: true }).click();
-    await expect(page.getByText("6 ÷ 120 = 5%", { exact: true })).toBeVisible();
-    await page.getByText("Narrative", { exact: true }).click();
+    await expect(page.getByTestId("case-hero-meta")).toContainText(
+      "AI Engineer · Nobility RCM",
+    );
+
+    const lineage = page.locator('[data-trace-layout="lineage"]');
+    await expect(lineage).toBeVisible();
+    await expect(lineage.locator("details")).toHaveCount(0);
+
     await expect(
-      page.getByText("5% of invoices were late", { exact: true }),
+      lineage.getByText("01 · Source counts", { exact: true }),
     ).toBeVisible();
+    await expect(
+      lineage.getByText("120 invoices · 6 late", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText(
+        "Two fictional counts used to illustrate governed metric lineage.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText("02 · Deterministic calculation", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText("6 ÷ 120 = 5%", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText(
+        "Calculated outside the LLM so numerator and denominator remain inspectable beside the result.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText("03 · Grounded narrative", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText("5% of invoices were late", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      lineage.getByText(
+        "Narrative references the deterministic figure while both source counts remain visible on screen.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await expect(page.locator("body")).not.toContainText(/period and filters/i);
+    await expect(page.locator("body")).not.toContainText(/reporting context/i);
+    await expect(page.locator("body")).not.toContainText(/résumé/i);
+
+    await expect(page.locator("#engineering")).toContainText(
+      "I built Text-to-SQL-grounded retrieval and capability-aware MCP tool routing connecting models to governed financial data, paired with structured outputs, provenance tracking, evaluation gates, and human review.",
+    );
+    await expect(page.locator("#engineering")).toContainText(
+      "Reduced recurring team financial analysis from hours to minutes at Nobility RCM. The baseline and measurement methodology are private.",
+    );
+    await expect(page.locator(".evidence-boundary")).toContainText(
+      "The example uses fictional invoice counts and contains no client data. The Resume summary (PDF) records the project scope and outcome.",
+    );
+
     await page.getByRole("link", { name: "Next case: MedCodex" }).click();
     await expect(
       page.getByRole("heading", { name: "MedCodex", level: 1 }),
@@ -155,6 +209,204 @@ test("no JavaScript is needed to read a case or its evidence", async ({
   } finally {
     await context.close();
   }
+});
+
+test("medcodex pins fictional clinical quote visibly beside distinct support-check and escalation panels without premature footnote reference", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/work/medcodex/");
+    await page.evaluate(() => document.fonts.ready);
+
+    await expect(page.getByTestId("case-hero-meta")).toContainText(
+      "AI Engineer · Nobility RCM",
+    );
+    await expect(page.locator("#evidence-heading")).toHaveText(
+      "Insufficient-support escalation path",
+    );
+
+    const gate = page.locator('[data-trace-layout="escalation-gate"]');
+    await expect(gate).toBeVisible();
+    await expect(gate.locator("details")).toHaveCount(0);
+
+    await expect(
+      gate.getByText("Pinned clinical note · Fictional, no patient records", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText("“Follow-up visit. Procedure details unavailable.”", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText(
+        "Visit description is present, while procedure details remain unspecified.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await expect(
+      gate.getByText("Support check · Blocked", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText("Procedure detail missing", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText(
+        "Consistency check detects that the clinical note lacks procedure documentation required to validate a candidate code.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await expect(
+      gate.getByText("Escalation · Abstain", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText("No billing code emitted", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      gate.getByText(
+        "The unresolved case stays attached to the source note for human coder review. The example produces no billing code.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await expect(page.locator("body")).not.toContainText(/résumé/i);
+    await expect(page.locator("body")).not.toContainText(
+      /The reported figure/i,
+    );
+
+    await expect(page.locator(".evidence-boundary")).toContainText(
+      "The note is fictional and contains no patient records. Clinical correctness is outside the scope of this synthetic example; the ~40% metric in Engineering describes workflow efficiency only.",
+    );
+    await expect(page.locator("#engineering")).toContainText(
+      "I built a LangGraph multi-agent workflow proposing ICD-10-CM, CPT, and HCPCS candidates validated against available references, with provider-agnostic routing, PHI masking, structured outputs, AI observability, and audit trail compliance.",
+    );
+    await expect(page.locator("#engineering")).toContainText(
+      "Improved medical-coding workflow efficiency by approximately 40% at Nobility RCM, shifting the team from manual drafting to reviewing and refining AI-generated candidates. The measurement scope and method are private.",
+    );
+
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({
+        width,
+        height: width === 1440 ? 1000 : width === 390 ? 844 : 800,
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `medcodex overflow check at ${width}px`,
+      ).toBe(true);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("prism and medcodex differ structurally by layout attribute and DOM structure, not tint alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.goto("/work/prism/");
+  await page.evaluate(() => document.fonts.ready);
+  const prismLineage = page.locator('[data-trace-layout="lineage"]');
+  await expect(prismLineage).toBeVisible();
+  await expect(
+    page.locator('[data-trace-layout="escalation-gate"]'),
+  ).toHaveCount(0);
+  const prismStages = prismLineage.locator("li");
+  await expect(prismStages).toHaveCount(3);
+  const prismBoxes = await prismStages.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }),
+  );
+  expect(Math.abs(prismBoxes[0].y - prismBoxes[1].y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(prismBoxes[1].y - prismBoxes[2].y)).toBeLessThanOrEqual(2);
+  expect(prismBoxes[1].x).toBeGreaterThan(
+    prismBoxes[0].x + prismBoxes[0].width,
+  );
+  expect(prismBoxes[2].x).toBeGreaterThan(
+    prismBoxes[1].x + prismBoxes[1].width,
+  );
+
+  await page.goto("/work/medcodex/");
+  await page.evaluate(() => document.fonts.ready);
+  const gate = page.locator('[data-trace-layout="escalation-gate"]');
+  await expect(gate).toBeVisible();
+  await expect(page.locator('[data-trace-layout="lineage"]')).toHaveCount(0);
+  const noteBox = await gate.locator('[data-gate-panel="note"]').boundingBox();
+  const checkBox = await gate
+    .locator('[data-gate-panel="check"]')
+    .boundingBox();
+  const escBox = await gate
+    .locator('[data-gate-panel="escalation"]')
+    .boundingBox();
+  expect(noteBox).not.toBeNull();
+  expect(checkBox).not.toBeNull();
+  expect(escBox).not.toBeNull();
+  expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(checkBox!.y + 0.5);
+  expect(Math.abs(checkBox!.y - escBox!.y)).toBeLessThanOrEqual(2);
+  expect(escBox!.x).toBeGreaterThan(checkBox!.x + checkBox!.width);
+  const splitWidth = escBox!.x + escBox!.width - checkBox!.x;
+  expect(noteBox!.width).toBeGreaterThanOrEqual(splitWidth - 2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/work/prism/");
+  await page.evaluate(() => document.fonts.ready);
+  const mobilePrismBoxes = await page
+    .locator('[data-trace-layout="lineage"] li')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }),
+    );
+  expect(mobilePrismBoxes[1].y).toBeGreaterThanOrEqual(
+    mobilePrismBoxes[0].y + mobilePrismBoxes[0].height - 1,
+  );
+  expect(mobilePrismBoxes[2].y).toBeGreaterThanOrEqual(
+    mobilePrismBoxes[1].y + mobilePrismBoxes[1].height - 1,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  await page.goto("/work/medcodex/");
+  await page.evaluate(() => document.fonts.ready);
+  const mNoteBox = await page.locator('[data-gate-panel="note"]').boundingBox();
+  const mCheckBox = await page
+    .locator('[data-gate-panel="check"]')
+    .boundingBox();
+  const mEscBox = await page
+    .locator('[data-gate-panel="escalation"]')
+    .boundingBox();
+  expect(mNoteBox).not.toBeNull();
+  expect(mCheckBox).not.toBeNull();
+  expect(mEscBox).not.toBeNull();
+  expect(mCheckBox!.y).toBeGreaterThanOrEqual(
+    mNoteBox!.y + mNoteBox!.height - 1,
+  );
+  expect(mEscBox!.y).toBeGreaterThanOrEqual(
+    mCheckBox!.y + mCheckBox!.height - 1,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("work index passes automated accessibility checks", async ({ page }) => {

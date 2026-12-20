@@ -2,6 +2,8 @@ import { type WorkProject } from "../data/work.ts";
 import ProvenanceBadge from "./ProvenanceBadge.tsx";
 import AutoApplyEvidence from "./evidence/AutoApplyEvidence.tsx";
 import LinkedinMcpEvidence from "./evidence/LinkedinMcpEvidence.tsx";
+import MedCodexTrace from "./evidence/MedCodexTrace.tsx";
+import PrismTrace from "./evidence/PrismTrace.tsx";
 import QwenEvidence from "./evidence/QwenEvidence.tsx";
 import SolaceEvidence from "./evidence/SolaceEvidence.tsx";
 import UsdVolatilityEvidence from "./evidence/UsdVolatilityEvidence.tsx";
@@ -27,21 +29,9 @@ export default function ProjectEvidence({ project }: { project: WorkProject }) {
       </header>
 
       <div className="evidence-body" data-testid="evidence-body">
-        {evidence.kind === "sequence" && (
-          <ol className="sequence">
-            {evidence.steps.map((step, index) => (
-              <li key={step.label}>
-                <details name="workflow-steps" open={index === 0}>
-                  <summary>{step.label}</summary>
-                  <div className="evidence-stage">
-                    <p className="stage-value">{step.value}</p>
-                    <p>{step.detail}</p>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ol>
-        )}
+        {evidence.kind === "lineage-trace" && <PrismTrace />}
+
+        {evidence.kind === "escalation-gate" && <MedCodexTrace />}
 
         {evidence.kind === "run-sheet" && <AutoApplyEvidence />}
 
